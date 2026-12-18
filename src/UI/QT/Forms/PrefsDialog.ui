@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>PrefsDialog</class>
+ <widget class="QDialog" name="PrefsDialog">
+  <property name="geometry"><rect><x>0</x><y>0</y><width>640</width><height>480</height></rect></property>
+  <property name="windowTitle"><string>Preferences</string></property>
+  <layout class="QVBoxLayout" name="MainLayout">
+   <item>
+    <widget class="QTabWidget" name="Tabs">
+     <property name="currentIndex"><number>0</number></property>
+     <widget class="QWidget" name="EditorTab">
+      <attribute name="title"><string>Editor</string></attribute>
+      <layout class="QVBoxLayout" name="EditorLayout">
+       <item>
+        <widget class="QGroupBox" name="FontGroup">
+         <property name="title"><string>Font</string></property>
+         <layout class="QGridLayout" name="FontLayout">
+          <item row="0" column="0" colspan="3"><widget class="QCheckBox" name="UseSystemFont"><property name="text"><string>Use the system fixed width font</string></property></widget></item>
+          <item row="1" column="0"><widget class="QLabel" name="FontLabel"><property name="text"><string>Editor font:</string></property></widget></item>
+          <item row="1" column="1"><widget class="QFontComboBox" name="FontFamily"><property name="fontFilters"><set>QFontComboBox::MonospacedFonts</set></property></widget></item>
+          <item row="1" column="2"><widget class="QSpinBox" name="FontSize"><property name="minimum"><number>4</number></property><property name="maximum"><number>72</number></property><property name="value"><number>10</number></property></widget></item>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <widget class="QGroupBox" name="DisplayGroup">
+         <property name="title"><string>Display</string></property>
+         <layout class="QGridLayout" name="DisplayLayout">
+          <item row="0" column="0"><widget class="QLabel" name="TabWidthLabel"><property name="text"><string>Tab width:</string></property></widget></item>
+          <item row="0" column="1"><widget class="QSpinBox" name="TabWidth"><property name="minimum"><number>1</number></property><property name="maximum"><number>32</number></property><property name="value"><number>8</number></property></widget></item>
+          <item row="1" column="0" colspan="2"><widget class="QCheckBox" name="InsertSpaces"><property name="text"><string>Insert spaces instead of tabs</string></property></widget></item>
+          <item row="2" column="0" colspan="2"><widget class="QCheckBox" name="ShowLineNumbers"><property name="text"><string>Show line numbers</string></property></widget></item>
+          <item row="3" column="0" colspan="2"><widget class="QCheckBox" name="ShowWhitespace"><property name="text"><string>Show visible whitespace</string></property></widget></item>
+          <item row="4" column="0" colspan="2"><widget class="QCheckBox" name="HighlightCurrentLine"><property name="text"><string>Highlight current line</string></property></widget></item>
+          <item row="5" column="0" colspan="2"><widget class="QCheckBox" name="WrapLines"><property name="text"><string>Enable text wrapping</string></property></widget></item>
+          <item row="6" column="0" colspan="2"><widget class="QCheckBox" name="ShowOverviewMap"><property name="text"><string>Show overview map</string></property></widget></item>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <widget class="QGroupBox" name="ExternalGroup">
+         <property name="title"><string>External Editor</string></property>
+         <layout class="QGridLayout" name="ExternalLayout">
+          <item row="0" column="0" colspan="2"><widget class="QCheckBox" name="UseSystemEditor"><property name="text"><string>Use default system editor</string></property></widget></item>
+          <item row="1" column="0"><widget class="QLabel" name="EditorCmdLabel"><property name="text"><string>Editor command:</string></property></widget></item>
+          <item row="1" column="1"><widget class="QLineEdit" name="CustomEditor"><property name="placeholderText"><string>gedit +{line} {file}</string></property></widget></item>
+         </layout>
+        </widget>
+       </item>
+       <item><spacer name="EditorSpacer"><property name="orientation"><enum>Qt::Vertical</enum></property></spacer></item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="ComparisonTab">
+      <attribute name="title"><string>Comparison</string></attribute>
+      <layout class="QVBoxLayout" name="ComparisonLayout">
+       <item>
+        <widget class="QGroupBox" name="FileCmpGroup">
+         <property name="title"><string>File Comparisons</string></property>
+         <layout class="QVBoxLayout" name="FileCmpLayout">
+          <item><widget class="QCheckBox" name="IgnoreBlankLines"><property name="text"><string>Ignore blank lines when comparing files</string></property></widget></item>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <widget class="QGroupBox" name="FolderCmpGroup">
+         <property name="title"><string>Folder Comparisons</string></property>
+         <layout class="QGridLayout" name="FolderCmpLayout">
+          <item row="0" column="0" colspan="2"><widget class="QCheckBox" name="ShallowComparison"><property name="text"><string>Compare files based only on size and timestamp</string></property></widget></item>
+          <item row="1" column="0"><widget class="QLabel" name="TimeResLabel"><property name="text"><string>Timestamp resolution:</string></property></widget></item>
+          <item row="1" column="1"><widget class="QComboBox" name="TimeResolution">
+           <item><property name="text"><string>1ns (ext4)</string></property></item>
+           <item><property name="text"><string>100ns (NTFS)</string></property></item>
+           <item><property name="text"><string>1s (ext2/ext3)</string></property></item>
+           <item><property name="text"><string>2s (VFAT)</string></property></item>
+           <item><property name="text"><string>Ignore timestamps</string></property></item>
+          </widget></item>
+          <item row="2" column="0" colspan="2"><widget class="QCheckBox" name="IgnoreSymlinks"><property name="text"><string>Ignore symbolic links</string></property></widget></item>
+          <item row="3" column="0" colspan="2"><widget class="QCheckBox" name="FolderFilterText"><property name="text"><string>Apply text filters during folder comparisons</string></property></widget></item>
+          <item row="4" column="0" colspan="2"><widget class="QCheckBox" name="ShowSize"><property name="text"><string>Show the size column</string></property></widget></item>
+          <item row="5" column="0" colspan="2"><widget class="QCheckBox" name="ShowModTime"><property name="text"><string>Show the modification time column</string></property></widget></item>
+          <item row="6" column="0" colspan="2"><widget class="QCheckBox" name="ShowPermissions"><property name="text"><string>Show the permissions column</string></property></widget></item>
+         </layout>
+        </widget>
+       </item>
+       <item><spacer name="ComparisonSpacer"><property name="orientation"><enum>Qt::Vertical</enum></property></spacer></item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="VCTab">
+      <attribute name="title"><string>Version Control</string></attribute>
+      <layout class="QGridLayout" name="VCLayout">
+       <item row="0" column="0"><widget class="QLabel" name="VersionOrderLabel"><property name="text"><string>Order when comparing file versions:</string></property></widget></item>
+       <item row="0" column="1"><widget class="QComboBox" name="VersionOrder">
+        <item><property name="text"><string>Left is remote, right is local</string></property></item>
+        <item><property name="text"><string>Left is local, right is remote</string></property></item>
+       </widget></item>
+       <item row="1" column="0"><widget class="QLabel" name="MergeOrderLabel"><property name="text"><string>Order for three-way merges:</string></property></widget></item>
+       <item row="1" column="1"><widget class="QComboBox" name="MergeOrder">
+        <item><property name="text"><string>Remote, merge, local</string></property></item>
+        <item><property name="text"><string>Local, merge, remote</string></property></item>
+       </widget></item>
+       <item row="2" column="0"><widget class="QCheckBox" name="ShowCommitMargin"><property name="text"><string>Show right margin at column:</string></property></widget></item>
+       <item row="2" column="1"><widget class="QSpinBox" name="CommitMargin"><property name="minimum"><number>20</number></property><property name="maximum"><number>200</number></property><property name="value"><number>72</number></property></widget></item>
+       <item row="3" column="0" colspan="2"><widget class="QCheckBox" name="BreakCommitMessage"><property name="text"><string>Automatically break lines at right margin on commit</string></property></widget></item>
+       <item row="4" column="0"><spacer name="VCSpacer"><property name="orientation"><enum>Qt::Vertical</enum></property></spacer></item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="FileFiltersTab">
+      <attribute name="title"><string>File Filters</string></attribute>
+      <layout class="QVBoxLayout" name="FileFiltersLayout">
+       <item><widget class="QLabel" name="FileFiltersHelp"><property name="text"><string>When performing folder comparisons, you may filter out files and folders by name. Each pattern is a list of shell style wildcards separated by spaces.</string></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+       <item>
+        <widget class="QTableWidget" name="FileFilters">
+         <property name="selectionBehavior"><enum>QAbstractItemView::SelectRows</enum></property>
+         <attribute name="horizontalHeaderStretchLastSection"><bool>true</bool></attribute>
+         <column><property name="text"><string>Active</string></property></column>
+         <column><property name="text"><string>Name</string></property></column>
+         <column><property name="text"><string>Pattern</string></property></column>
+        </widget>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="FileFilterButtons">
+         <item><widget class="QPushButton" name="FileFilterAdd"><property name="text"><string>&amp;Add</string></property></widget></item>
+         <item><widget class="QPushButton" name="FileFilterRemove"><property name="text"><string>&amp;Remove</string></property></widget></item>
+         <item><spacer name="FileFilterSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property></spacer></item>
+        </layout>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="TextFiltersTab">
+      <attribute name="title"><string>Text Filters</string></attribute>
+      <layout class="QVBoxLayout" name="TextFiltersLayout">
+       <item><widget class="QLabel" name="TextFiltersHelp"><property name="text"><string>When performing file comparisons, you may ignore certain types of changes. Each pattern here is a regular expression; text matching it is removed before the comparison. If the expression contains groups, only the groups are replaced.</string></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+       <item>
+        <widget class="QTableWidget" name="TextFilters">
+         <property name="selectionBehavior"><enum>QAbstractItemView::SelectRows</enum></property>
+         <attribute name="horizontalHeaderStretchLastSection"><bool>true</bool></attribute>
+         <column><property name="text"><string>Active</string></property></column>
+         <column><property name="text"><string>Name</string></property></column>
+         <column><property name="text"><string>Pattern</string></property></column>
+        </widget>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="TextFilterButtons">
+         <item><widget class="QPushButton" name="TextFilterAdd"><property name="text"><string>A&amp;dd</string></property></widget></item>
+         <item><widget class="QPushButton" name="TextFilterRemove"><property name="text"><string>R&amp;emove</string></property></widget></item>
+         <item><spacer name="TextFilterSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property></spacer></item>
+        </layout>
+       </item>
+      </layout>
+     </widget>
+    </widget>
+   </item>
+   <item>
+    <widget class="QDialogButtonBox" name="Buttons">
+     <property name="standardButtons"><set>QDialogButtonBox::Cancel|QDialogButtonBox::Ok</set></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections>
+  <connection><sender>Buttons</sender><signal>accepted()</signal><receiver>PrefsDialog</receiver><slot>accept()</slot></connection>
+  <connection><sender>Buttons</sender><signal>rejected()</signal><receiver>PrefsDialog</receiver><slot>reject()</slot></connection>
+ </connections>
+</ui>

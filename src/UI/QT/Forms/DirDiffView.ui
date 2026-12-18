@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>DirDiffView</class>
+ <widget class="QWidget" name="DirDiffView">
+  <property name="geometry"><rect><x>0</x><y>0</y><width>1000</width><height>600</height></rect></property>
+  <layout class="QVBoxLayout" name="MainLayout">
+   <property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property><property name="spacing"><number>2</number></property>
+   <item>
+    <layout class="QHBoxLayout" name="PanesLayout">
+     <property name="spacing"><number>6</number></property>
+     <item>
+      <widget class="QWidget" name="Pane0" native="true">
+       <layout class="QVBoxLayout" name="Pane0Layout">
+        <property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property><property name="spacing"><number>2</number></property>
+        <item>
+         <layout class="QHBoxLayout" name="Header0Layout">
+          <item>
+           <widget class="QLineEdit" name="Path0">
+            <property name="readOnly"><bool>true</bool></property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QToolButton" name="Browse0">
+            <property name="toolTip"><string>Pick a different folder</string></property>
+            <property name="text"><string>...</string></property>
+            <property name="icon">
+             <iconset resource="../Icons/Icons.qrc">
+              <normaloff>:/silk/folder.png</normaloff>:/silk/folder.png</iconset>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </item>
+        <item>
+         <widget class="QTreeWidget" name="Tree0">
+          <property name="selectionMode"><enum>QAbstractItemView::ExtendedSelection</enum></property>
+          <property name="uniformRowHeights"><bool>true</bool></property>
+          <property name="expandsOnDoubleClick"><bool>true</bool></property>
+          <column><property name="text"><string>Name</string></property></column>
+          <column><property name="text"><string>Size</string></property></column>
+          <column><property name="text"><string>Modification time</string></property></column>
+          <column><property name="text"><string>Permissions</string></property></column>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="QWidget" name="Pane1" native="true">
+       <layout class="QVBoxLayout" name="Pane1Layout">
+        <property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property><property name="spacing"><number>2</number></property>
+        <item>
+         <layout class="QHBoxLayout" name="Header1Layout">
+          <item>
+           <widget class="QLineEdit" name="Path1">
+            <property name="readOnly"><bool>true</bool></property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QToolButton" name="Browse1">
+            <property name="toolTip"><string>Pick a different folder</string></property>
+            <property name="text"><string>...</string></property>
+            <property name="icon">
+             <iconset resource="../Icons/Icons.qrc">
+              <normaloff>:/silk/folder.png</normaloff>:/silk/folder.png</iconset>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </item>
+        <item>
+         <widget class="QTreeWidget" name="Tree1">
+          <property name="selectionMode"><enum>QAbstractItemView::ExtendedSelection</enum></property>
+          <property name="uniformRowHeights"><bool>true</bool></property>
+          <property name="expandsOnDoubleClick"><bool>true</bool></property>
+          <column><property name="text"><string>Name</string></property></column>
+          <column><property name="text"><string>Size</string></property></column>
+          <column><property name="text"><string>Modification time</string></property></column>
+          <column><property name="text"><string>Permissions</string></property></column>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="QWidget" name="Pane2" native="true">
+       <layout class="QVBoxLayout" name="Pane2Layout">
+        <property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property><property name="spacing"><number>2</number></property>
+        <item>
+         <layout class="QHBoxLayout" name="Header2Layout">
+          <item>
+           <widget class="QLineEdit" name="Path2">
+            <property name="readOnly"><bool>true</bool></property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QToolButton" name="Browse2">
+            <property name="toolTip"><string>Pick a different folder</string></property>
+            <property name="text"><string>...</string></property>
+            <property name="icon">
+             <iconset resource="../Icons/Icons.qrc">
+              <normaloff>:/silk/folder.png</normaloff>:/silk/folder.png</iconset>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </item>
+        <item>
+         <widget class="QTreeWidget" name="Tree2">
+          <property name="selectionMode"><enum>QAbstractItemView::ExtendedSelection</enum></property>
+          <property name="uniformRowHeights"><bool>true</bool></property>
+          <property name="expandsOnDoubleClick"><bool>true</bool></property>
+          <column><property name="text"><string>Name</string></property></column>
+          <column><property name="text"><string>Size</string></property></column>
+          <column><property name="text"><string>Modification time</string></property></column>
+          <column><property name="text"><string>Permissions</string></property></column>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <connections/>
+<resources>
+  <include location="../Icons/Icons.qrc"/>
+ </resources>
+</ui>

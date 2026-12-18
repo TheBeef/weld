@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>NewDiffDialog</class>
+ <widget class="QDialog" name="NewDiffDialog">
+  <property name="geometry"><rect><x>0</x><y>0</y><width>560</width><height>260</height></rect></property>
+  <property name="windowTitle"><string>New Comparison</string></property>
+  <layout class="QVBoxLayout" name="MainLayout">
+   <item>
+    <widget class="QTabWidget" name="TypeTabs">
+     <property name="currentIndex"><number>0</number></property>
+     <widget class="QWidget" name="FileTab">
+      <attribute name="title"><string>File comparison</string></attribute>
+      <layout class="QGridLayout" name="FileLayout">
+       <item row="0" column="0"><widget class="QLabel" name="FileLabel0"><property name="text"><string>&amp;Left:</string></property><property name="buddy"><cstring>File0</cstring></property></widget></item>
+       <item row="0" column="1"><widget class="QLineEdit" name="File0"/></item>
+       <item row="0" column="2"><widget class="QToolButton" name="FileBrowse0"><property name="text"><string>...</string></property>
+            <property name="icon">
+             <iconset resource="../Icons/Icons.qrc">
+              <normaloff>:/silk/folder_page.png</normaloff>:/silk/folder_page.png</iconset>
+            </property></widget></item>
+       <item row="1" column="0"><widget class="QLabel" name="FileLabel1"><property name="text"><string>&amp;Middle / Right:</string></property><property name="buddy"><cstring>File1</cstring></property></widget></item>
+       <item row="1" column="1"><widget class="QLineEdit" name="File1"/></item>
+       <item row="1" column="2"><widget class="QToolButton" name="FileBrowse1"><property name="text"><string>...</string></property>
+            <property name="icon">
+             <iconset resource="../Icons/Icons.qrc">
+              <normaloff>:/silk/folder_page.png</normaloff>:/silk/folder_page.png</iconset>
+            </property></widget></item>
+       <item row="2" column="0"><widget class="QLabel" name="FileLabel2"><property name="text"><string>&amp;Right:</string></property><property name="buddy"><cstring>File2</cstring></property></widget></item>
+       <item row="2" column="1"><widget class="QLineEdit" name="File2"/></item>
+       <item row="2" column="2"><widget class="QToolButton" name="FileBrowse2"><property name="text"><string>...</string></property>
+            <property name="icon">
+             <iconset resource="../Icons/Icons.qrc">
+              <normaloff>:/silk/folder_page.png</normaloff>:/silk/folder_page.png</iconset>
+            </property></widget></item>
+       <item row="3" column="1"><widget class="QCheckBox" name="FileThreeWay"><property name="text"><string>&amp;3-way comparison</string></property></widget></item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="FolderTab">
+      <attribute name="title"><string>Folder comparison</string></attribute>
+      <layout class="QGridLayout" name="FolderLayout">
+       <item row="0" column="0"><widget class="QLabel" name="FolderLabel0"><property name="text"><string>&amp;Left:</string></property><property name="buddy"><cstring>Folder0</cstring></property></widget></item>
+       <item row="0" column="1"><widget class="QLineEdit" name="Folder0"/></item>
+       <item row="0" column="2"><widget class="QToolButton" name="FolderBrowse0"><property name="text"><string>...</string></property>
+            <property name="icon">
+             <iconset resource="../Icons/Icons.qrc">
+              <normaloff>:/silk/folder.png</normaloff>:/silk/folder.png</iconset>
+            </property></widget></item>
+       <item row="1" column="0"><widget class="QLabel" name="FolderLabel1"><property name="text"><string>&amp;Middle / Right:</string></property><property name="buddy"><cstring>Folder1</cstring></property></widget></item>
+       <item row="1" column="1"><widget class="QLineEdit" name="Folder1"/></item>
+       <item row="1" column="2"><widget class="QToolButton" name="FolderBrowse1"><property name="text"><string>...</string></property>
+            <property name="icon">
+             <iconset resource="../Icons/Icons.qrc">
+              <normaloff>:/silk/folder.png</normaloff>:/silk/folder.png</iconset>
+            </property></widget></item>
+       <item row="2" column="0"><widget class="QLabel" name="FolderLabel2"><property name="text"><string>&amp;Right:</string></property><property name="buddy"><cstring>Folder2</cstring></property></widget></item>
+       <item row="2" column="1"><widget class="QLineEdit" name="Folder2"/></item>
+       <item row="2" column="2"><widget class="QToolButton" name="FolderBrowse2"><property name="text"><string>...</string></property>
+            <property name="icon">
+             <iconset resource="../Icons/Icons.qrc">
+              <normaloff>:/silk/folder.png</normaloff>:/silk/folder.png</iconset>
+            </property></widget></item>
+       <item row="3" column="1"><widget class="QCheckBox" name="FolderThreeWay"><property name="text"><string>&amp;3-way comparison</string></property></widget></item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="VCTab">
+      <attribute name="title"><string>Version control view</string></attribute>
+      <layout class="QGridLayout" name="VCLayout">
+       <item row="0" column="0"><widget class="QLabel" name="VCLabel"><property name="text"><string>&amp;Folder:</string></property><property name="buddy"><cstring>VCFolder</cstring></property></widget></item>
+       <item row="0" column="1"><widget class="QLineEdit" name="VCFolder"/></item>
+       <item row="0" column="2"><widget class="QToolButton" name="VCBrowse"><property name="text"><string>...</string></property>
+            <property name="icon">
+             <iconset resource="../Icons/Icons.qrc">
+              <normaloff>:/silk/folder.png</normaloff>:/silk/folder.png</iconset>
+            </property></widget></item>
+       <item row="1" column="1"><spacer name="VCSpacer"><property name="orientation"><enum>Qt::Vertical</enum></property></spacer></item>
+      </layout>
+     </widget>
+    </widget>
+   </item>
+   <item>
+    <widget class="QDialogButtonBox" name="Buttons">
+     <property name="standardButtons"><set>QDialogButtonBox::Cancel|QDialogButtonBox::Ok</set></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <connections>
+  <connection><sender>Buttons</sender><signal>accepted()</signal><receiver>NewDiffDialog</receiver><slot>accept()</slot></connection>
+  <connection><sender>Buttons</sender><signal>rejected()</signal><receiver>NewDiffDialog</receiver><slot>reject()</slot></connection>
+ </connections>
+<resources>
+  <include location="../Icons/Icons.qrc"/>
+ </resources>
+</ui>

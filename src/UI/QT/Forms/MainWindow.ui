@@ -1,0 +1,906 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry"><rect><x>0</x><y>0</y><width>1100</width><height>750</height></rect></property>
+  <property name="windowIcon">
+   <iconset resource="../Icons/Icons.qrc">
+    <normaloff>:/silk/page_white_copy.png</normaloff>:/silk/page_white_copy.png</iconset>
+  </property>
+  <property name="windowTitle"><string>Weld</string></property>
+  <widget class="QWidget" name="centralwidget">
+   <layout class="QVBoxLayout" name="CentralLayout">
+    <property name="leftMargin"><number>0</number></property>
+    <property name="topMargin"><number>0</number></property>
+    <property name="rightMargin"><number>0</number></property>
+    <property name="bottomMargin"><number>0</number></property>
+    <item>
+     <widget class="QTabWidget" name="TabWidget">
+      <property name="documentMode"><bool>true</bool></property>
+      <property name="tabsClosable"><bool>true</bool></property>
+      <property name="movable"><bool>true</bool></property>
+      <property name="currentIndex"><number>-1</number></property>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QMenuBar" name="menubar">
+   <property name="geometry"><rect><x>0</x><y>0</y><width>1100</width><height>24</height></rect></property>
+   <widget class="QMenu" name="menuFile">
+    <property name="title"><string>&amp;File</string></property>
+    <addaction name="act_NewComparison"/>
+    <addaction name="separator"/>
+    <addaction name="act_Save"/>
+    <addaction name="act_SaveAs"/>
+    <addaction name="act_SaveAll"/>
+    <addaction name="separator"/>
+    <addaction name="act_Revert"/>
+    <addaction name="act_OpenExternal"/>
+    <addaction name="act_FormatAsPatch"/>
+    <addaction name="separator"/>
+    <addaction name="act_CloseTab"/>
+    <addaction name="act_Quit"/>
+   </widget>
+   <widget class="QMenu" name="menuEdit">
+    <property name="title"><string>&amp;Edit</string></property>
+    <addaction name="act_Undo"/>
+    <addaction name="act_Redo"/>
+    <addaction name="separator"/>
+    <addaction name="act_Cut"/>
+    <addaction name="act_Copy"/>
+    <addaction name="act_Paste"/>
+    <addaction name="act_SelectAll"/>
+    <addaction name="separator"/>
+    <addaction name="act_Find"/>
+    <addaction name="act_FindNext"/>
+    <addaction name="act_FindPrevious"/>
+    <addaction name="act_Replace"/>
+    <addaction name="act_GoToLine"/>
+    <addaction name="separator"/>
+    <addaction name="act_Preferences"/>
+   </widget>
+   <widget class="QMenu" name="menuView">
+    <property name="title"><string>&amp;View</string></property>
+    <widget class="QMenu" name="menuTextFilters">
+     <property name="title"><string>&amp;Text Filters</string></property>
+    </widget>
+    <widget class="QMenu" name="menuFileFilters">
+     <property name="title"><string>File Fi&amp;lters</string></property>
+    </widget>
+    <widget class="QMenu" name="menuFileStatus">
+     <property name="title"><string>File &amp;Status</string></property>
+     <addaction name="act_FolderShowSame"/>
+     <addaction name="act_FolderShowNew"/>
+     <addaction name="act_FolderShowModified"/>
+    </widget>
+    <widget class="QMenu" name="menuVCStatus">
+     <property name="title"><string>&amp;Version Status</string></property>
+     <addaction name="act_VCShowModified"/>
+     <addaction name="act_VCShowNormal"/>
+     <addaction name="act_VCShowUnversioned"/>
+     <addaction name="act_VCShowIgnored"/>
+    </widget>
+    <addaction name="act_ShowToolbar"/>
+    <addaction name="act_ShowStatusbar"/>
+    <addaction name="act_Fullscreen"/>
+    <addaction name="separator"/>
+    <addaction name="act_ShowOverviewMap"/>
+    <addaction name="act_ShowLineNumbers"/>
+    <addaction name="act_ShowWhitespace"/>
+    <addaction name="act_HighlightCurrentLine"/>
+    <addaction name="act_WrapLines"/>
+    <addaction name="act_LockScrolling"/>
+    <addaction name="act_EqualPaneWidths"/>
+    <addaction name="separator"/>
+    <addaction name="act_ZoomIn"/>
+    <addaction name="act_ZoomOut"/>
+    <addaction name="act_ZoomReset"/>
+    <addaction name="separator"/>
+    <addaction name="act_IgnoreBlankLines"/>
+    <addaction name="menuTextFilters"/>
+    <addaction name="menuFileFilters"/>
+    <addaction name="menuFileStatus"/>
+    <addaction name="act_FolderIgnoreCase"/>
+    <addaction name="separator"/>
+    <addaction name="menuVCStatus"/>
+    <addaction name="act_VCFlatten"/>
+    <addaction name="act_VCConsole"/>
+   </widget>
+   <widget class="QMenu" name="menuChanges">
+    <property name="title"><string>&amp;Changes</string></property>
+    <addaction name="act_PrevChange"/>
+    <addaction name="act_NextChange"/>
+    <addaction name="act_PrevConflict"/>
+    <addaction name="act_NextConflict"/>
+    <addaction name="separator"/>
+    <addaction name="act_PushLeft"/>
+    <addaction name="act_PushRight"/>
+    <addaction name="act_PullLeft"/>
+    <addaction name="act_PullRight"/>
+    <addaction name="separator"/>
+    <addaction name="act_CopyLeftUp"/>
+    <addaction name="act_CopyLeftDown"/>
+    <addaction name="act_CopyRightUp"/>
+    <addaction name="act_CopyRightDown"/>
+    <addaction name="act_DeleteChange"/>
+    <addaction name="separator"/>
+    <addaction name="act_MergeAllLeft"/>
+    <addaction name="act_MergeAllRight"/>
+    <addaction name="act_MergeAll"/>
+    <addaction name="separator"/>
+    <addaction name="act_PrevPane"/>
+    <addaction name="act_NextPane"/>
+    <addaction name="act_SwapPanes"/>
+    <addaction name="separator"/>
+    <addaction name="act_AddSyncPoint"/>
+    <addaction name="act_ClearSyncPoints"/>
+    <addaction name="separator"/>
+    <addaction name="act_CopyFullPath"/>
+    <addaction name="act_OpenFolder"/>
+   </widget>
+   <widget class="QMenu" name="menuComparison">
+    <property name="title"><string>C&amp;omparison</string></property>
+    <addaction name="act_Refresh"/>
+    <addaction name="act_Stop"/>
+    <addaction name="separator"/>
+    <addaction name="act_FolderCompare"/>
+    <addaction name="act_FolderMark"/>
+    <addaction name="act_FolderCompareMarked"/>
+    <addaction name="separator"/>
+    <addaction name="act_FolderCopyLeft"/>
+    <addaction name="act_FolderCopyRight"/>
+    <addaction name="act_FolderDelete"/>
+    <addaction name="separator"/>
+    <addaction name="act_FolderExpandAll"/>
+    <addaction name="act_FolderCollapseAll"/>
+   </widget>
+   <widget class="QMenu" name="menuVersionControl">
+    <property name="title"><string>Version Con&amp;trol</string></property>
+    <addaction name="act_VCCompare"/>
+    <addaction name="separator"/>
+    <addaction name="act_VCCommit"/>
+    <addaction name="act_VCUpdate"/>
+    <addaction name="act_VCPush"/>
+    <addaction name="separator"/>
+    <addaction name="act_VCAdd"/>
+    <addaction name="act_VCRemove"/>
+    <addaction name="act_VCRevert"/>
+    <addaction name="act_VCResolve"/>
+    <addaction name="act_VCUnstage"/>
+   </widget>
+   <widget class="QMenu" name="menuTabs">
+    <property name="title"><string>T&amp;abs</string></property>
+    <addaction name="act_PrevTab"/>
+    <addaction name="act_NextTab"/>
+    <addaction name="separator"/>
+    <addaction name="act_CloseTab"/>
+   </widget>
+   <widget class="QMenu" name="menuHelp">
+    <property name="title"><string>&amp;Help</string></property>
+    <addaction name="act_About"/>
+   </widget>
+   <addaction name="menuFile"/>
+   <addaction name="menuEdit"/>
+   <addaction name="menuView"/>
+   <addaction name="menuChanges"/>
+   <addaction name="menuComparison"/>
+   <addaction name="menuVersionControl"/>
+   <addaction name="menuTabs"/>
+   <addaction name="menuHelp"/>
+  </widget>
+  <widget class="QToolBar" name="MainToolBar">
+   <property name="windowTitle"><string>Toolbar</string></property>
+   <property name="toolButtonStyle"><enum>Qt::ToolButtonIconOnly</enum></property>
+   <attribute name="toolBarArea"><enum>TopToolBarArea</enum></attribute>
+   <attribute name="toolBarBreak"><bool>false</bool></attribute>
+   <addaction name="act_NewComparison"/>
+   <addaction name="act_Save"/>
+   <addaction name="act_SaveAll"/>
+   <addaction name="separator"/>
+   <addaction name="act_Undo"/>
+   <addaction name="act_Redo"/>
+   <addaction name="separator"/>
+   <addaction name="act_PrevChange"/>
+   <addaction name="act_NextChange"/>
+   <addaction name="separator"/>
+   <addaction name="act_PushLeft"/>
+   <addaction name="act_PushRight"/>
+   <addaction name="act_MergeAll"/>
+   <addaction name="separator"/>
+   <addaction name="act_Refresh"/>
+   <addaction name="act_Stop"/>
+   <addaction name="separator"/>
+   <addaction name="act_FolderCompare"/>
+   <addaction name="act_FolderCopyLeft"/>
+   <addaction name="act_FolderCopyRight"/>
+   <addaction name="act_FolderDelete"/>
+   <addaction name="separator"/>
+   <addaction name="act_VCCompare"/>
+   <addaction name="act_VCCommit"/>
+   <addaction name="act_VCUpdate"/>
+   <addaction name="act_VCPush"/>
+   <addaction name="act_VCAdd"/>
+   <addaction name="act_VCRemove"/>
+   <addaction name="act_VCRevert"/>
+  </widget>
+  <widget class="QStatusBar" name="statusbar"/>
+  <action name="act_NewComparison">
+   <property name="text"><string>&amp;New Comparison...</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/page_add.png</normaloff>:/silk/page_add.png</iconset>
+   </property>
+   <property name="toolTip"><string>Start a new comparison</string></property>
+   <property name="statusTip"><string>Start a new comparison</string></property>
+   <property name="shortcut"><string>Ctrl+N</string></property>
+  </action>
+  <action name="act_Save">
+   <property name="text"><string>&amp;Save</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/disk.png</normaloff>:/silk/disk.png</iconset>
+   </property>
+   <property name="toolTip"><string>Save the current file</string></property>
+   <property name="statusTip"><string>Save the current file</string></property>
+   <property name="shortcut"><string>Ctrl+S</string></property>
+  </action>
+  <action name="act_SaveAs">
+   <property name="text"><string>Save &amp;As...</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/page_save.png</normaloff>:/silk/page_save.png</iconset>
+   </property>
+   <property name="toolTip"><string>Save the current file with a different name</string></property>
+   <property name="statusTip"><string>Save the current file with a different name</string></property>
+   <property name="shortcut"><string>Ctrl+Shift+S</string></property>
+  </action>
+  <action name="act_SaveAll">
+   <property name="text"><string>Save A&amp;ll</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/disk_multiple.png</normaloff>:/silk/disk_multiple.png</iconset>
+   </property>
+   <property name="toolTip"><string>Save all files in the current comparison</string></property>
+   <property name="statusTip"><string>Save all files in the current comparison</string></property>
+   <property name="shortcut"><string>Ctrl+Shift+L</string></property>
+  </action>
+  <action name="act_Revert">
+   <property name="text"><string>&amp;Revert Files...</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/arrow_rotate_anticlockwise.png</normaloff>:/silk/arrow_rotate_anticlockwise.png</iconset>
+   </property>
+   <property name="toolTip"><string>Revert files to their saved versions</string></property>
+   <property name="statusTip"><string>Revert files to their saved versions</string></property>
+  </action>
+  <action name="act_OpenExternal">
+   <property name="text"><string>&amp;Open Externally</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/page_edit.png</normaloff>:/silk/page_edit.png</iconset>
+   </property>
+   <property name="toolTip"><string>Open the file in an external editor</string></property>
+   <property name="statusTip"><string>Open the file in an external editor</string></property>
+   <property name="shortcut"><string>Ctrl+Shift+O</string></property>
+  </action>
+  <action name="act_FormatAsPatch">
+   <property name="text"><string>Format as &amp;Patch...</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/page_white_code.png</normaloff>:/silk/page_white_code.png</iconset>
+   </property>
+   <property name="toolTip"><string>Create a patch from the differences</string></property>
+   <property name="statusTip"><string>Create a patch from the differences</string></property>
+  </action>
+  <action name="act_CloseTab">
+   <property name="text"><string>&amp;Close</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/cross.png</normaloff>:/silk/cross.png</iconset>
+   </property>
+   <property name="toolTip"><string>Close the current comparison</string></property>
+   <property name="statusTip"><string>Close the current comparison</string></property>
+   <property name="shortcut"><string>Ctrl+W</string></property>
+  </action>
+  <action name="act_Quit">
+   <property name="text"><string>&amp;Quit</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/door_out.png</normaloff>:/silk/door_out.png</iconset>
+   </property>
+   <property name="toolTip"><string>Quit the program</string></property>
+   <property name="statusTip"><string>Quit the program</string></property>
+   <property name="shortcut"><string>Ctrl+Q</string></property>
+  </action>
+  <action name="act_Undo">
+   <property name="text"><string>&amp;Undo</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/arrow_undo.png</normaloff>:/silk/arrow_undo.png</iconset>
+   </property>
+   <property name="toolTip"><string>Undo the last action</string></property>
+   <property name="statusTip"><string>Undo the last action</string></property>
+   <property name="shortcut"><string>Ctrl+Z</string></property>
+  </action>
+  <action name="act_Redo">
+   <property name="text"><string>&amp;Redo</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/arrow_redo.png</normaloff>:/silk/arrow_redo.png</iconset>
+   </property>
+   <property name="toolTip"><string>Redo the last undone action</string></property>
+   <property name="statusTip"><string>Redo the last undone action</string></property>
+   <property name="shortcut"><string>Ctrl+Shift+Z</string></property>
+  </action>
+  <action name="act_Cut">
+   <property name="text"><string>Cu&amp;t</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/cut.png</normaloff>:/silk/cut.png</iconset>
+   </property>
+   <property name="shortcut"><string>Ctrl+X</string></property>
+  </action>
+  <action name="act_Copy">
+   <property name="text"><string>&amp;Copy</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/page_copy.png</normaloff>:/silk/page_copy.png</iconset>
+   </property>
+   <property name="shortcut"><string>Ctrl+C</string></property>
+  </action>
+  <action name="act_Paste">
+   <property name="text"><string>&amp;Paste</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/page_paste.png</normaloff>:/silk/page_paste.png</iconset>
+   </property>
+   <property name="shortcut"><string>Ctrl+V</string></property>
+  </action>
+  <action name="act_SelectAll">
+   <property name="text"><string>Select &amp;All</string></property>
+   <property name="shortcut"><string>Ctrl+A</string></property>
+  </action>
+  <action name="act_Find">
+   <property name="text"><string>&amp;Find...</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/find.png</normaloff>:/silk/find.png</iconset>
+   </property>
+   <property name="toolTip"><string>Search for text</string></property>
+   <property name="statusTip"><string>Search for text</string></property>
+   <property name="shortcut"><string>Ctrl+F</string></property>
+  </action>
+  <action name="act_FindNext">
+   <property name="text"><string>Find Ne&amp;xt</string></property>
+   <property name="toolTip"><string>Search forwards for the same text</string></property>
+   <property name="statusTip"><string>Search forwards for the same text</string></property>
+   <property name="shortcut"><string>Ctrl+G</string></property>
+  </action>
+  <action name="act_FindPrevious">
+   <property name="text"><string>Find Pre&amp;vious</string></property>
+   <property name="toolTip"><string>Search backwards for the same text</string></property>
+   <property name="statusTip"><string>Search backwards for the same text</string></property>
+   <property name="shortcut"><string>Ctrl+Shift+G</string></property>
+  </action>
+  <action name="act_Replace">
+   <property name="text"><string>&amp;Replace...</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/text_replace.png</normaloff>:/silk/text_replace.png</iconset>
+   </property>
+   <property name="toolTip"><string>Find and replace text</string></property>
+   <property name="statusTip"><string>Find and replace text</string></property>
+   <property name="shortcut"><string>Ctrl+H</string></property>
+  </action>
+  <action name="act_GoToLine">
+   <property name="text"><string>&amp;Go to Line...</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/text_list_numbers.png</normaloff>:/silk/text_list_numbers.png</iconset>
+   </property>
+   <property name="toolTip"><string>Go to a specific line</string></property>
+   <property name="statusTip"><string>Go to a specific line</string></property>
+   <property name="shortcut"><string>Ctrl+I</string></property>
+  </action>
+  <action name="act_Preferences">
+   <property name="text"><string>Pr&amp;eferences...</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/cog.png</normaloff>:/silk/cog.png</iconset>
+   </property>
+   <property name="toolTip"><string>Configure the program</string></property>
+   <property name="statusTip"><string>Configure the program</string></property>
+   <property name="shortcut"><string>Ctrl+,</string></property>
+  </action>
+  <action name="act_ShowToolbar">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>&amp;Toolbar</string></property>
+  </action>
+  <action name="act_ShowStatusbar">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>&amp;Statusbar</string></property>
+  </action>
+  <action name="act_Fullscreen">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>&amp;Fullscreen</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/arrow_out.png</normaloff>:/silk/arrow_out.png</iconset>
+   </property>
+   <property name="shortcut"><string>F11</string></property>
+  </action>
+  <action name="act_ShowOverviewMap">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>&amp;Overview Map</string></property>
+   <property name="shortcut"><string>F9</string></property>
+  </action>
+  <action name="act_ShowLineNumbers">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>Show &amp;Line Numbers</string></property>
+  </action>
+  <action name="act_ShowWhitespace">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>Show &amp;Whitespace</string></property>
+  </action>
+  <action name="act_HighlightCurrentLine">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>&amp;Highlight Current Line</string></property>
+  </action>
+  <action name="act_WrapLines">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>Text W&amp;rapping</string></property>
+  </action>
+  <action name="act_LockScrolling">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>Lock S&amp;crolling</string></property>
+  </action>
+  <action name="act_EqualPaneWidths">
+   <property name="text"><string>&amp;Equal Pane Widths</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/application_tile_horizontal.png</normaloff>:/silk/application_tile_horizontal.png</iconset>
+   </property>
+   <property name="toolTip"><string>Move the dividers back so the panes are the same width</string></property>
+   <property name="statusTip"><string>Move the dividers back so the panes are the same width (or double click a divider)</string></property>
+   <property name="shortcut"><string>Ctrl+Shift+E</string></property>
+  </action>
+  <action name="act_ZoomIn">
+   <property name="text"><string>Zoom &amp;In</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/zoom_in.png</normaloff>:/silk/zoom_in.png</iconset>
+   </property>
+   <property name="shortcut"><string>Ctrl++</string></property>
+  </action>
+  <action name="act_ZoomOut">
+   <property name="text"><string>Zoom &amp;Out</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/zoom_out.png</normaloff>:/silk/zoom_out.png</iconset>
+   </property>
+   <property name="shortcut"><string>Ctrl+-</string></property>
+  </action>
+  <action name="act_ZoomReset">
+   <property name="text"><string>&amp;Reset Zoom</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/zoom.png</normaloff>:/silk/zoom.png</iconset>
+   </property>
+   <property name="shortcut"><string>Ctrl+0</string></property>
+  </action>
+  <action name="act_IgnoreBlankLines">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>Ignore &amp;Blank Lines</string></property>
+  </action>
+  <action name="act_FolderShowSame">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>&amp;Same</string></property>
+  </action>
+  <action name="act_FolderShowNew">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>&amp;New</string></property>
+  </action>
+  <action name="act_FolderShowModified">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>&amp;Modified</string></property>
+  </action>
+  <action name="act_FolderIgnoreCase">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>Ignore Filename &amp;Case</string></property>
+  </action>
+  <action name="act_VCShowModified">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>&amp;Modified</string></property>
+  </action>
+  <action name="act_VCShowNormal">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>&amp;Normal</string></property>
+  </action>
+  <action name="act_VCShowUnversioned">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>&amp;Unversioned</string></property>
+  </action>
+  <action name="act_VCShowIgnored">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>&amp;Ignored</string></property>
+  </action>
+  <action name="act_VCFlatten">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>&amp;Flatten Folders</string></property>
+  </action>
+  <action name="act_VCConsole">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>Version Control &amp;Console</string></property>
+  </action>
+  <action name="act_PrevChange">
+   <property name="text"><string>&amp;Previous Change</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/arrow_up.png</normaloff>:/silk/arrow_up.png</iconset>
+   </property>
+   <property name="toolTip"><string>Go to the previous change</string></property>
+   <property name="statusTip"><string>Go to the previous change</string></property>
+   <property name="shortcut"><string>Alt+Up</string></property>
+  </action>
+  <action name="act_NextChange">
+   <property name="text"><string>&amp;Next Change</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/arrow_down.png</normaloff>:/silk/arrow_down.png</iconset>
+   </property>
+   <property name="toolTip"><string>Go to the next change</string></property>
+   <property name="statusTip"><string>Go to the next change</string></property>
+   <property name="shortcut"><string>Alt+Down</string></property>
+  </action>
+  <action name="act_PrevConflict">
+   <property name="text"><string>Previous Con&amp;flict</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/error_go.png</normaloff>:/silk/error_go.png</iconset>
+   </property>
+   <property name="toolTip"><string>Go to the previous conflict</string></property>
+   <property name="statusTip"><string>Go to the previous conflict</string></property>
+   <property name="shortcut"><string>Ctrl+J</string></property>
+  </action>
+  <action name="act_NextConflict">
+   <property name="text"><string>Next Conf&amp;lict</string></property>
+   <property name="toolTip"><string>Go to the next conflict</string></property>
+   <property name="statusTip"><string>Go to the next conflict</string></property>
+   <property name="shortcut"><string>Ctrl+K</string></property>
+  </action>
+  <action name="act_PushLeft">
+   <property name="text"><string>Push to &amp;Left</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/arrow_left.png</normaloff>:/silk/arrow_left.png</iconset>
+   </property>
+   <property name="toolTip"><string>Push current change to the left</string></property>
+   <property name="statusTip"><string>Push current change to the left</string></property>
+   <property name="shortcut"><string>Alt+Left</string></property>
+  </action>
+  <action name="act_PushRight">
+   <property name="text"><string>Push to &amp;Right</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/arrow_right.png</normaloff>:/silk/arrow_right.png</iconset>
+   </property>
+   <property name="toolTip"><string>Push current change to the right</string></property>
+   <property name="statusTip"><string>Push current change to the right</string></property>
+   <property name="shortcut"><string>Alt+Right</string></property>
+  </action>
+  <action name="act_PullLeft">
+   <property name="text"><string>Pull from L&amp;eft</string></property>
+   <property name="toolTip"><string>Pull change from the left</string></property>
+   <property name="statusTip"><string>Pull change from the left</string></property>
+   <property name="shortcut"><string>Alt+Shift+Right</string></property>
+  </action>
+  <action name="act_PullRight">
+   <property name="text"><string>Pull from Ri&amp;ght</string></property>
+   <property name="toolTip"><string>Pull change from the right</string></property>
+   <property name="statusTip"><string>Pull change from the right</string></property>
+   <property name="shortcut"><string>Alt+Shift+Left</string></property>
+  </action>
+  <action name="act_CopyLeftUp">
+   <property name="text"><string>Copy Above Left</string></property>
+   <property name="toolTip"><string>Copy change above the left chunk</string></property>
+   <property name="statusTip"><string>Copy change above the left chunk</string></property>
+   <property name="shortcut"><string>Alt+[</string></property>
+  </action>
+  <action name="act_CopyLeftDown">
+   <property name="text"><string>Copy Below Left</string></property>
+   <property name="toolTip"><string>Copy change below the left chunk</string></property>
+   <property name="statusTip"><string>Copy change below the left chunk</string></property>
+   <property name="shortcut"><string>Alt+;</string></property>
+  </action>
+  <action name="act_CopyRightUp">
+   <property name="text"><string>Copy Above Right</string></property>
+   <property name="toolTip"><string>Copy change above the right chunk</string></property>
+   <property name="statusTip"><string>Copy change above the right chunk</string></property>
+   <property name="shortcut"><string>Alt+]</string></property>
+  </action>
+  <action name="act_CopyRightDown">
+   <property name="text"><string>Copy Below Right</string></property>
+   <property name="toolTip"><string>Copy change below the right chunk</string></property>
+   <property name="statusTip"><string>Copy change below the right chunk</string></property>
+   <property name="shortcut"><string>Alt+'</string></property>
+  </action>
+  <action name="act_DeleteChange">
+   <property name="text"><string>&amp;Delete Change</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/delete.png</normaloff>:/silk/delete.png</iconset>
+   </property>
+   <property name="toolTip"><string>Delete change</string></property>
+   <property name="statusTip"><string>Delete change</string></property>
+   <property name="shortcut"><string>Alt+Del</string></property>
+  </action>
+  <action name="act_MergeAllLeft">
+   <property name="text"><string>Merge All from Lef&amp;t</string></property>
+   <property name="toolTip"><string>Merge all non-conflicting changes from the left</string></property>
+   <property name="statusTip"><string>Merge all non-conflicting changes from the left</string></property>
+  </action>
+  <action name="act_MergeAllRight">
+   <property name="text"><string>Merge All from Righ&amp;t</string></property>
+   <property name="toolTip"><string>Merge all non-conflicting changes from the right</string></property>
+   <property name="statusTip"><string>Merge all non-conflicting changes from the right</string></property>
+  </action>
+  <action name="act_MergeAll">
+   <property name="text"><string>&amp;Merge All</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/arrow_join.png</normaloff>:/silk/arrow_join.png</iconset>
+   </property>
+   <property name="toolTip"><string>Merge all non-conflicting changes from left and right panes</string></property>
+   <property name="statusTip"><string>Merge all non-conflicting changes from left and right panes</string></property>
+  </action>
+  <action name="act_PrevPane">
+   <property name="text"><string>Previous Pane</string></property>
+   <property name="toolTip"><string>Move keyboard focus to the previous pane</string></property>
+   <property name="statusTip"><string>Move keyboard focus to the previous pane</string></property>
+   <property name="shortcut"><string>Alt+PgUp</string></property>
+  </action>
+  <action name="act_NextPane">
+   <property name="text"><string>Next Pane</string></property>
+   <property name="toolTip"><string>Move keyboard focus to the next pane</string></property>
+   <property name="statusTip"><string>Move keyboard focus to the next pane</string></property>
+   <property name="shortcut"><string>Alt+PgDown</string></property>
+  </action>
+  <action name="act_SwapPanes">
+   <property name="text"><string>S&amp;wap Panes</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/arrow_switch.png</normaloff>:/silk/arrow_switch.png</iconset>
+   </property>
+   <property name="toolTip"><string>Swap the left and right panes</string></property>
+   <property name="statusTip"><string>Swap the left and right panes</string></property>
+   <property name="shortcut"><string>Alt+\</string></property>
+  </action>
+  <action name="act_AddSyncPoint">
+   <property name="text"><string>Add S&amp;ynchronization Point</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/link_add.png</normaloff>:/silk/link_add.png</iconset>
+   </property>
+   <property name="toolTip"><string>Line up the cursor lines of all panes</string></property>
+   <property name="statusTip"><string>Line up the cursor lines of all panes</string></property>
+  </action>
+  <action name="act_ClearSyncPoints">
+   <property name="text"><string>Clear Synchronization Points</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/link_break.png</normaloff>:/silk/link_break.png</iconset>
+   </property>
+  </action>
+  <action name="act_CopyFullPath">
+   <property name="text"><string>Copy Full Path</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/page_link.png</normaloff>:/silk/page_link.png</iconset>
+   </property>
+  </action>
+  <action name="act_OpenFolder">
+   <property name="text"><string>Open Containing Folder</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/folder_go.png</normaloff>:/silk/folder_go.png</iconset>
+   </property>
+  </action>
+  <action name="act_Refresh">
+   <property name="text"><string>&amp;Refresh</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/arrow_refresh.png</normaloff>:/silk/arrow_refresh.png</iconset>
+   </property>
+   <property name="toolTip"><string>Refresh the comparison</string></property>
+   <property name="statusTip"><string>Refresh the comparison</string></property>
+   <property name="shortcut"><string>Ctrl+R</string></property>
+  </action>
+  <action name="act_Stop">
+   <property name="text"><string>&amp;Stop</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/stop.png</normaloff>:/silk/stop.png</iconset>
+   </property>
+   <property name="toolTip"><string>Stop the current action</string></property>
+   <property name="statusTip"><string>Stop the current action</string></property>
+   <property name="shortcut"><string>Esc</string></property>
+  </action>
+  <action name="act_FolderCompare">
+   <property name="text"><string>&amp;Compare</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/page_white_copy.png</normaloff>:/silk/page_white_copy.png</iconset>
+   </property>
+   <property name="toolTip"><string>Compare selected files</string></property>
+   <property name="statusTip"><string>Compare selected files</string></property>
+  </action>
+  <action name="act_FolderMark">
+   <property name="text"><string>&amp;Mark for Comparison</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/tag_blue_add.png</normaloff>:/silk/tag_blue_add.png</iconset>
+   </property>
+   <property name="toolTip"><string>Mark the selected item to compare with another</string></property>
+   <property name="statusTip"><string>Mark the selected item to compare with another</string></property>
+  </action>
+  <action name="act_FolderCompareMarked">
+   <property name="text"><string>Compare with Mar&amp;ked</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/tag_blue.png</normaloff>:/silk/tag_blue.png</iconset>
+   </property>
+   <property name="toolTip"><string>Compare the selected item with the marked one</string></property>
+   <property name="statusTip"><string>Compare the selected item with the marked one</string></property>
+  </action>
+  <action name="act_FolderCopyLeft">
+   <property name="text"><string>Copy to &amp;Left</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/arrow_left.png</normaloff>:/silk/arrow_left.png</iconset>
+   </property>
+   <property name="toolTip"><string>Copy to the left folder</string></property>
+   <property name="statusTip"><string>Copy to the left folder</string></property>
+  </action>
+  <action name="act_FolderCopyRight">
+   <property name="text"><string>Copy to &amp;Right</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/arrow_right.png</normaloff>:/silk/arrow_right.png</iconset>
+   </property>
+   <property name="toolTip"><string>Copy to the right folder</string></property>
+   <property name="statusTip"><string>Copy to the right folder</string></property>
+  </action>
+  <action name="act_FolderDelete">
+   <property name="text"><string>&amp;Delete</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/delete.png</normaloff>:/silk/delete.png</iconset>
+   </property>
+   <property name="toolTip"><string>Delete the selected items</string></property>
+   <property name="statusTip"><string>Delete the selected items</string></property>
+  </action>
+  <action name="act_FolderExpandAll">
+   <property name="text"><string>&amp;Expand All</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/bullet_toggle_plus.png</normaloff>:/silk/bullet_toggle_plus.png</iconset>
+   </property>
+   <property name="toolTip"><string>Expand all folders</string></property>
+   <property name="statusTip"><string>Expand all folders</string></property>
+  </action>
+  <action name="act_FolderCollapseAll">
+   <property name="text"><string>C&amp;ollapse All</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/bullet_toggle_minus.png</normaloff>:/silk/bullet_toggle_minus.png</iconset>
+   </property>
+   <property name="toolTip"><string>Collapse all folders</string></property>
+   <property name="statusTip"><string>Collapse all folders</string></property>
+  </action>
+  <action name="act_VCCompare">
+   <property name="text"><string>&amp;Compare</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/page_white_copy.png</normaloff>:/silk/page_white_copy.png</iconset>
+   </property>
+   <property name="toolTip"><string>Compare selected files with the repository</string></property>
+   <property name="statusTip"><string>Compare selected files with the repository</string></property>
+  </action>
+  <action name="act_VCCommit">
+   <property name="text"><string>Co&amp;mmit...</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/database_save.png</normaloff>:/silk/database_save.png</iconset>
+   </property>
+   <property name="toolTip"><string>Commit changes to version control</string></property>
+   <property name="statusTip"><string>Commit changes to version control</string></property>
+   <property name="shortcut"><string>Ctrl+M</string></property>
+  </action>
+  <action name="act_VCUpdate">
+   <property name="text"><string>&amp;Update</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/database_refresh.png</normaloff>:/silk/database_refresh.png</iconset>
+   </property>
+   <property name="toolTip"><string>Update working copy from version control</string></property>
+   <property name="statusTip"><string>Update working copy from version control</string></property>
+  </action>
+  <action name="act_VCPush">
+   <property name="text"><string>&amp;Push</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/database_go.png</normaloff>:/silk/database_go.png</iconset>
+   </property>
+   <property name="toolTip"><string>Push local changes to remote</string></property>
+   <property name="statusTip"><string>Push local changes to remote</string></property>
+  </action>
+  <action name="act_VCAdd">
+   <property name="text"><string>&amp;Add</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/add.png</normaloff>:/silk/add.png</iconset>
+   </property>
+   <property name="toolTip"><string>Add to version control</string></property>
+   <property name="statusTip"><string>Add to version control</string></property>
+  </action>
+  <action name="act_VCRemove">
+   <property name="text"><string>&amp;Remove</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/page_white_delete.png</normaloff>:/silk/page_white_delete.png</iconset>
+   </property>
+   <property name="toolTip"><string>Remove from version control</string></property>
+   <property name="statusTip"><string>Remove from version control</string></property>
+  </action>
+  <action name="act_VCRevert">
+   <property name="text"><string>Re&amp;vert</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/arrow_rotate_anticlockwise.png</normaloff>:/silk/arrow_rotate_anticlockwise.png</iconset>
+   </property>
+   <property name="toolTip"><string>Revert working copy to original state</string></property>
+   <property name="statusTip"><string>Revert working copy to original state</string></property>
+  </action>
+  <action name="act_VCResolve">
+   <property name="text"><string>Mark as Re&amp;solved</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/tick.png</normaloff>:/silk/tick.png</iconset>
+   </property>
+   <property name="toolTip"><string>Mark as resolved in version control</string></property>
+   <property name="statusTip"><string>Mark as resolved in version control</string></property>
+  </action>
+  <action name="act_VCUnstage">
+   <property name="text"><string>U&amp;nstage</string></property>
+   <property name="toolTip"><string>Remove from the staging area</string></property>
+   <property name="statusTip"><string>Remove from the staging area</string></property>
+  </action>
+  <action name="act_PrevTab">
+   <property name="text"><string>&amp;Previous Tab</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/resultset_previous.png</normaloff>:/silk/resultset_previous.png</iconset>
+   </property>
+   <property name="shortcut"><string>Ctrl+PgUp</string></property>
+  </action>
+  <action name="act_NextTab">
+   <property name="text"><string>&amp;Next Tab</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/resultset_next.png</normaloff>:/silk/resultset_next.png</iconset>
+   </property>
+   <property name="shortcut"><string>Ctrl+PgDown</string></property>
+  </action>
+  <action name="act_About">
+   <property name="text"><string>&amp;About Weld</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/information.png</normaloff>:/silk/information.png</iconset>
+   </property>
+  </action>
+ </widget>
+ <connections/>
+<resources>
+  <include location="../Icons/Icons.qrc"/>
+ </resources>
+</ui>

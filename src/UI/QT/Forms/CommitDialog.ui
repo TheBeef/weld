@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>CommitDialog</class>
+ <widget class="QDialog" name="CommitDialog">
+  <property name="geometry"><rect><x>0</x><y>0</y><width>600</width><height>420</height></rect></property>
+  <property name="windowTitle"><string>Commit</string></property>
+  <layout class="QVBoxLayout" name="MainLayout">
+   <item>
+    <widget class="QLabel" name="FilesLabel">
+     <property name="text"><string>Committing files:</string></property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QPlainTextEdit" name="Files">
+     <property name="readOnly"><bool>true</bool></property>
+     <property name="maximumSize"><size><width>16777215</width><height>100</height></size></property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="MessageLabel">
+     <property name="text"><string>Commit &amp;message:</string></property>
+     <property name="buddy"><cstring>Message</cstring></property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QTextEdit" name="Message"><property name="acceptRichText"><bool>false</bool></property></widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="HistoryLayout">
+     <item>
+      <widget class="QLabel" name="HistoryLabel">
+       <property name="text"><string>&amp;Previous logs:</string></property>
+       <property name="buddy"><cstring>History</cstring></property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="History">
+       <property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Fixed"><horstretch>1</horstretch><verstretch>0</verstretch></sizepolicy></property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QDialogButtonBox" name="Buttons">
+     <property name="standardButtons"><set>QDialogButtonBox::Cancel|QDialogButtonBox::Ok</set></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections>
+  <connection><sender>Buttons</sender><signal>accepted()</signal><receiver>CommitDialog</receiver><slot>accept()</slot></connection>
+  <connection><sender>Buttons</sender><signal>rejected()</signal><receiver>CommitDialog</receiver><slot>reject()</slot></connection>
+ </connections>
+</ui>

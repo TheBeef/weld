@@ -1,0 +1,1523 @@
+/*******************************************************************************
+ * FILENAME:
+ *    DirDiff.cpp
+ *
+ * PROJECT:
+ *    Weld
+ *
+ * FILE DESCRIPTION:
+ *    This file has the folder comparison document.  It is a port of the
+ *    non GUI parts of Meld's dirdiff.py.
+ *
+ * COPYRIGHT:
+ *    Copyright 2026 by Paul Hutchinson
+ *    Derived from Meld, Copyright (C) 2002-2006 Stephen Kennedy,
+ *    2009-2026 Kai Willadsen.
+ *
+ *    This program is free software; you can redistribute it and/or modify
+ *    it under the terms of the GNU General Public License as published by
+ *    the Free Software Foundation; either version 2 of the License, or (at
+ *    your option) any later version.
+ *
+ ******************************************************************************/
+
+/*** HEADER FILES TO INCLUDE  ***/
+#include "App/DirDiff.h"
+#include "OS/OSFile.h"
+#include "Settings/Settings.h"
+#include "VC/VC.h"
+#include <algorithm>
+#include <chrono>
+#include <filesystem>
+#include <set>
+
+/*** DEFINES                  ***/
+/* How long to scan for before letting the UI run (ms) */
+#define SCAN_SLICE_MS               30
+
+/* Message bar IDs */
+#define MSG_IDENTICAL               1
+#define MSG_WARNINGS                2
+
+/*** MACROS                   ***/
+
+/*** TYPE DEFINITIONS         ***/
+
+/*** FUNCTION PROTOTYPES      ***/
+static void ScanTimerCallback(uintptr_t UserData);
+
+/*** VARIABLE DEFINITIONS     ***/
+
+/*******************************************************************************
+ * NAME:
+ *    DDV_Event
+ *
+ * SYNOPSIS:
+ *    bool DDV_Event(const struct UIDDVEvent *Event);
+ *
+ * PARAMETERS:
+ *    Event [I] -- The event from the UI
+ *
+ * FUNCTION:
+ *    Handles events from the UI's folder comparison views.  The event is
+ *    passed to the DirDiff object whose pointer is in 'Event->ID'.
+ *
+ * RETURNS:
+ *    true -- The event was handled
+ *    false -- The event was not handled
+ *
+ * SEE ALSO:
+ *    DirDiff::HandleEvent()
+ ******************************************************************************/
+bool DDV_Event(const struct UIDDVEvent *Event)
+{
+    DirDiff *DD;
+
+    DD=(DirDiff *)Event->ID;
+    if(DD==NULL)
+        return false;
+    return DD->HandleEvent(Event);
+}
+
+/*******************************************************************************
+ * NAME:
+ *    ScanTimerCallback
+ *
+ * SYNOPSIS:
+ *    static void ScanTimerCallback(uintptr_t UserData);
+ *
+ * PARAMETERS:
+ *    UserData [I] -- The DirDiff object
+ *
+ * FUNCTION:
+ *    Called by the UI timer to do the next part of the scan.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    DirDiff::ScanStep()
+ ******************************************************************************/
+static void ScanTimerCallback(uintptr_t UserData)
+{
+    ((DirDiff *)UserData)->ScanStep();
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::DirDiff
+ *
+ * SYNOPSIS:
+ *    DirDiff::DirDiff(MainWindow *Owner,int Panes);
+ *    DirDiff::~DirDiff();
+ *
+ * PARAMETERS:
+ *    Owner [I] -- The main window
+ *    Panes [I] -- The number of folders to compare
+ *
+ * FUNCTION:
+ *    Constructor / destructor.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    DirDiff::Init()
+ ******************************************************************************/
+DirDiff::DirDiff(MainWindow *Owner,int Panes) : Doc(Owner)
+{
+    View=NULL;
+    NumPanes=Panes;
+    Root=NULL;
+    Scanner=NULL;
+    ScanTimer=NULL;
+    Marked=NULL;
+    MarkedPane=-1;
+}
+
+DirDiff::~DirDiff()
+{
+    StopScan();
+    if(ScanTimer!=NULL)
+        UIFreeTimer(ScanTimer);
+    if(View!=NULL)
+        UIDDV_Free(View);
+    if(Root!=NULL)
+        DirCmp_FreeNode(Root);
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::Init
+ *
+ * SYNOPSIS:
+ *    bool DirDiff::Init(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Makes the UI view.
+ *
+ * RETURNS:
+ *    true -- The view was made
+ *    false -- There was an error
+ *
+ * SEE ALSO:
+ *    DirDiff::SetFolders()
+ ******************************************************************************/
+bool DirDiff::Init(void)
+{
+    View=UIDDV_Alloc(MW->GetUIWindow(),(uintptr_t)this);
+    if(View==NULL)
+        return false;
+    ScanTimer=UIAllocTimer(ScanTimerCallback,(uintptr_t)this);
+    if(ScanTimer==NULL)
+        return false;
+    UIDDV_SetNumPanes(View,NumPanes);
+    UIDDV_SetColumns(View,g_Settings.FolderShowSize,
+            g_Settings.FolderShowModTime,g_Settings.FolderShowPermissions);
+    UIDDV_ApplySettings(View);
+    MakeOptions();
+    return true;
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::MakeOptions
+ *
+ * SYNOPSIS:
+ *    void DirDiff::MakeOptions(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Builds the comparison options and filters from the settings.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+void DirDiff::MakeOptions(void)
+{
+    Opts.ShallowComparison=g_Settings.FolderShallowComparison;
+    Opts.TimeResolutionNS=g_Settings.FolderTimeResolution;
+    Opts.IgnoreBlankLines=g_Settings.IgnoreBlankLines;
+    Opts.ApplyTextFilters=g_Settings.FolderFilterText;
+    Opts.IgnoreSymlinks=g_Settings.FolderIgnoreSymlinks;
+    Opts.IgnoreCase=g_Settings.FolderIgnoreCase;
+    Opts.NormalizeEncoding=g_Settings.FolderNormalizeEncoding;
+    Opts.ShowSame=g_Settings.FolderShowSame;
+    Opts.ShowNew=g_Settings.FolderShowNew;
+    Opts.ShowModified=g_Settings.FolderShowModified;
+    NameFilters=CompileFilters(g_Settings.FilenameFilters,
+            e_FilterKind_Shell);
+    TextFilters=CompileFilters(g_Settings.TextFilters,e_FilterKind_Regex);
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::GetTabContent
+ *
+ * SYNOPSIS:
+ *    t_UITabContent *DirDiff::GetTabContent(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Gets the UI content to put in the tab.
+ *
+ * RETURNS:
+ *    The tab content.
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+t_UITabContent *DirDiff::GetTabContent(void)
+{
+    return UIDDV_GetTabContent(View);
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::GetLabel
+ *
+ * SYNOPSIS:
+ *    std::string DirDiff::GetLabel(void);
+ *    std::string DirDiff::GetToolTip(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Gets the tab label / tool tip.
+ *
+ * RETURNS:
+ *    The label / tool tip.
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+std::string DirDiff::GetLabel(void)
+{
+    std::string Ret;
+    int p;
+
+    for(p=0;p<NumPanes;p++)
+    {
+        if(p>0)
+            Ret+=" \xE2\x80\x94 ";
+        Ret+=DirCmp_BaseName(Folders[p]);
+    }
+    return Ret;
+}
+
+std::string DirDiff::GetToolTip(void)
+{
+    std::string Ret;
+    int p;
+
+    for(p=0;p<NumPanes;p++)
+    {
+        if(p>0)
+            Ret+="\n";
+        Ret+=Folders[p];
+    }
+    return Ret;
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::SetFolders
+ *
+ * SYNOPSIS:
+ *    void DirDiff::SetFolders(const std::vector<std::string> &Paths);
+ *
+ * PARAMETERS:
+ *    Paths [I] -- The folders to compare
+ *
+ * FUNCTION:
+ *    Sets the folders to compare and starts the scan.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    DirDiff::Refresh()
+ ******************************************************************************/
+void DirDiff::SetFolders(const std::vector<std::string> &Paths)
+{
+    int p;
+
+    NumPanes=std::min((int)Paths.size(),DIRCMP_MAX_PANES);
+    UIDDV_SetNumPanes(View,NumPanes);
+    for(p=0;p<NumPanes;p++)
+    {
+        Folders[p]=VC_NormPath(Paths[p]);
+        UIDDV_SetPaneLabel(View,p,Folders[p].c_str());
+    }
+    LabelChanged();
+    Refresh();
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::StopScan
+ *
+ * SYNOPSIS:
+ *    void DirDiff::StopScan(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Stops any scan that is running.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    DirDiff::Refresh()
+ ******************************************************************************/
+void DirDiff::StopScan(void)
+{
+    if(ScanTimer!=NULL)
+        UITimerStop(ScanTimer);
+    delete Scanner;
+    Scanner=NULL;
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::IsBusy
+ *
+ * SYNOPSIS:
+ *    bool DirDiff::IsBusy(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Checks if a scan is running.
+ *
+ * RETURNS:
+ *    true -- A scan is running
+ *    false -- Idle
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+bool DirDiff::IsBusy(void)
+{
+    return Scanner!=NULL;
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::Refresh
+ *
+ * SYNOPSIS:
+ *    void DirDiff::Refresh(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Throws away the current results and starts a new scan.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    DirDiff::ScanStep()
+ ******************************************************************************/
+void DirDiff::Refresh(void)
+{
+    t_UIDDVRow *Row;
+    int p;
+
+    StopScan();
+    UIDDV_ClearMessage(View,MSG_IDENTICAL);
+    UIDDV_ClearMessage(View,MSG_WARNINGS);
+    UIDDV_ClearRows(View);
+    Rows.clear();
+    UIChildren.clear();
+    Marked=NULL;
+    if(Root!=NULL)
+        DirCmp_FreeNode(Root);
+
+    Root=DirCmp_NewNode(NULL,e_DirNodeKind_Entry);
+    for(p=0;p<NumPanes;p++)
+        Root->Paths[p]=Folders[p];
+    DirCmp_UpdateNodeState(Root,NumPanes,Opts,TextFilters,true);
+    Row=UIDDV_AddRow(View,NULL,0,(uintptr_t)Root);
+    Rows[Root]=Row;
+    SyncRowCells(Root);
+
+    Scanner=new DirScanner(Root,NumPanes,Opts,NameFilters,TextFilters);
+    UITimerStart(ScanTimer,0,true);
+    MW->SetStatus("Scanning...");
+    CmdStatesChanged();
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::ScanStep
+ *
+ * SYNOPSIS:
+ *    void DirDiff::ScanStep(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Does part of the scan and shows the new results.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    DirDiff::Refresh()
+ ******************************************************************************/
+void DirDiff::ScanStep(void)
+{
+    std::vector<DirNode *> Changed;
+    std::string Status;
+    unsigned int r;
+    bool More;
+
+    if(Scanner==NULL)
+        return;
+
+    auto Start=std::chrono::steady_clock::now();
+    More=true;
+    while(More)
+    {
+        More=Scanner->Step(Status);
+        Changed=Scanner->TakeChangedNodes();
+        for(r=0;r<Changed.size();r++)
+            SyncNode(Changed[r]);
+        if(std::chrono::steady_clock::now()-Start>
+                std::chrono::milliseconds(SCAN_SLICE_MS))
+        {
+            break;
+        }
+    }
+    MW->SetStatus(Status);
+    if(!More)
+        FinishScan();
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::FinishScan
+ *
+ * SYNOPSIS:
+ *    void DirDiff::FinishScan(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Called when the scan is done.  Shows any warnings or the "no
+ *    differences" message.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    DirDiff::ScanStep()
+ ******************************************************************************/
+void DirDiff::FinishScan(void)
+{
+    struct UIMessage Msg;
+    unsigned int r;
+    bool AnyDiff;
+    std::vector<std::string> Warnings;
+
+    if(Scanner!=NULL)
+        Warnings=Scanner->Warnings;
+    StopScan();
+    MW->SetStatus("");
+
+    if(!Warnings.empty())
+    {
+        Msg.MsgID=MSG_WARNINGS;
+        Msg.Level=e_UIMsgLevel_Warning;
+        Msg.Primary="Multiple errors occurred while scanning this folder";
+        for(r=0;r<Warnings.size() && r<20;r++)
+            Msg.Secondary+=(r>0?"\n":"")+Warnings[r];
+        Msg.Buttons.push_back("Hide");
+        UIDDV_ShowMessage(View,Msg);
+    }
+    else
+    {
+        AnyDiff=false;
+        for(r=0;r<Root->Children.size();r++)
+            if(Root->Children[r]->Different ||
+                    Root->Children[r]->Kind==e_DirNodeKind_Error ||
+                    Root->Children[r]->Expand)
+            {
+                AnyDiff=true;
+            }
+        if(!AnyDiff)
+        {
+            Msg.MsgID=MSG_IDENTICAL;
+            Msg.Level=e_UIMsgLevel_Info;
+            Msg.Primary="Folders have no differences";
+            Msg.Secondary="Contents of scanned files in folders are "
+                    "identical.";
+            if(Opts.ShallowComparison)
+            {
+                Msg.Secondary="Scanned files in folders appear identical, "
+                        "but contents have not been scanned.";
+            }
+            Msg.Buttons.push_back("Hide");
+            UIDDV_ShowMessage(View,Msg);
+        }
+    }
+    UIDDV_ExpandRow(View,Rows[Root],true);
+    UIDDV_SetCurrentRow(View,Rows[Root]);
+    CmdStatesChanged();
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::SyncNode
+ *
+ * SYNOPSIS:
+ *    void DirDiff::SyncNode(DirNode *Node);
+ *
+ * PARAMETERS:
+ *    Node [I] -- The folder node whose children changed
+ *
+ * FUNCTION:
+ *    Makes the UI rows under a node match the node's children.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    DirDiff::SyncRowCells()
+ ******************************************************************************/
+void DirDiff::SyncNode(DirNode *Node)
+{
+    std::map<DirNode *,t_UIDDVRow *>::iterator RowIt;
+    std::set<DirNode *> Now;
+    std::vector<DirNode *> Old;
+    unsigned int r;
+    DirNode *Up;
+
+    RowIt=Rows.find(Node);
+    if(RowIt==Rows.end())
+        return;
+
+    Now.insert(Node->Children.begin(),Node->Children.end());
+    Old=UIChildren[Node];
+    for(r=0;r<Old.size();r++)
+        if(!Now.count(Old[r]))
+            RemoveUIRow(Old[r]);
+
+    for(r=0;r<Node->Children.size();r++)
+    {
+        if(Rows.count(Node->Children[r]))
+            continue;
+        Rows[Node->Children[r]]=UIDDV_AddRow(View,RowIt->second,r,
+                (uintptr_t)Node->Children[r]);
+        SyncRowCells(Node->Children[r]);
+    }
+    UIChildren[Node]=Node->Children;
+
+    if(Node->Expand)
+    {
+        for(Up=Node;Up!=NULL;Up=Up->Parent)
+            if(Rows.count(Up))
+                UIDDV_ExpandRow(View,Rows[Up],true);
+    }
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::SyncRowCells
+ *
+ * SYNOPSIS:
+ *    void DirDiff::SyncRowCells(DirNode *Node);
+ *
+ * PARAMETERS:
+ *    Node [I] -- The node to show
+ *
+ * FUNCTION:
+ *    Updates what a UI row shows from its node.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    DirDiff::SyncNode()
+ ******************************************************************************/
+void DirDiff::SyncRowCells(DirNode *Node)
+{
+    struct UIDDVCell Cell;
+    int p;
+
+    if(!Rows.count(Node))
+        return;
+    for(p=0;p<NumPanes;p++)
+    {
+        Cell.Text=Node->Names[p];
+        Cell.State=Node->State[p];
+        Cell.IsDir=Node->IsDir[p];
+        Cell.IsLink=Node->IsLink[p];
+        Cell.Marked=(Node==Marked && p==MarkedPane);
+        Cell.Size=Node->Size[p];
+        Cell.MTime=Node->MTime[p];
+        Cell.Perms=Node->Perms[p];
+        switch(Node->Kind)
+        {
+            case e_DirNodeKind_Empty:
+                Cell.Kind=e_UIDDVRowKind_Empty;
+                Cell.Text="(Empty)";
+                Cell.State=e_FileState_Empty;
+            break;
+            case e_DirNodeKind_Error:
+                Cell.Kind=e_UIDDVRowKind_Error;
+                if(!Cell.Text.empty())
+                    Cell.State=e_FileState_Error;
+            break;
+            case e_DirNodeKind_Entry:
+            case e_DirNodeKindMAX:
+            default:
+                Cell.Kind=e_UIDDVRowKind_Entry;
+            break;
+        }
+        UIDDV_SetRowCell(View,Rows[Node],p,Cell);
+    }
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::RemoveUIRow
+ *
+ * SYNOPSIS:
+ *    void DirDiff::RemoveUIRow(DirNode *Node);
+ *    void DirDiff::ForgetUIRows(DirNode *Node);
+ *
+ * PARAMETERS:
+ *    Node [I] -- The node whose row to remove.  This may already be freed;
+ *                it is only used as a key.
+ *
+ * FUNCTION:
+ *    RemoveUIRow() removes a row (and its children) from the UI.
+ *    ForgetUIRows() forgets the map entries for a node and its children.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    DirDiff::SyncNode()
+ ******************************************************************************/
+void DirDiff::RemoveUIRow(DirNode *Node)
+{
+    if(Rows.count(Node))
+        UIDDV_RemoveRow(View,Rows[Node]);
+    ForgetUIRows(Node);
+}
+
+void DirDiff::ForgetUIRows(DirNode *Node)
+{
+    std::vector<DirNode *> Kids;
+    unsigned int r;
+
+    Rows.erase(Node);
+    if(UIChildren.count(Node))
+    {
+        Kids=UIChildren[Node];
+        UIChildren.erase(Node);
+        for(r=0;r<Kids.size();r++)
+            ForgetUIRows(Kids[r]);
+    }
+    if(Node==Marked)
+        Marked=NULL;
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::SelectedNodes
+ *
+ * SYNOPSIS:
+ *    std::vector<DirNode *> DirDiff::SelectedNodes(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Gets the nodes for the selected rows.
+ *
+ * RETURNS:
+ *    The selected nodes.
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+std::vector<DirNode *> DirDiff::SelectedNodes(void)
+{
+    std::vector<uintptr_t> IDs;
+    std::vector<DirNode *> Ret;
+    unsigned int r;
+
+    IDs=UIDDV_GetSelectedRows(View);
+    for(r=0;r<IDs.size();r++)
+        if(Rows.count((DirNode *)IDs[r]))
+            Ret.push_back((DirNode *)IDs[r]);
+    return Ret;
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::RunDiffFromNode
+ *
+ * SYNOPSIS:
+ *    void DirDiff::RunDiffFromNode(DirNode *Node);
+ *
+ * PARAMETERS:
+ *    Node [I] -- The row to compare
+ *
+ * FUNCTION:
+ *    Opens a file comparison (or sub folder comparison) for a row.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+void DirDiff::RunDiffFromNode(DirNode *Node)
+{
+    std::vector<std::string> Paths;
+    bool AnyDir;
+    int p;
+
+    if(Node==NULL || Node->Kind!=e_DirNodeKind_Entry)
+        return;
+    AnyDir=false;
+    for(p=0;p<NumPanes;p++)
+    {
+        Paths.push_back(Node->Exists[p]?Node->Paths[p]:"");
+        if(Node->Exists[p] && Node->IsDir[p])
+            AnyDir=true;
+    }
+    if(AnyDir)
+    {
+        for(p=0;p<NumPanes;p++)
+            Paths[p]=Node->Paths[p];
+        MW->OpenDirDiff(Paths);
+        return;
+    }
+    MW->OpenFileDiff(Paths,NULL);
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::RescanNode
+ *
+ * SYNOPSIS:
+ *    void DirDiff::RescanNode(DirNode *Node);
+ *
+ * PARAMETERS:
+ *    Node [I] -- The node to update
+ *
+ * FUNCTION:
+ *    Updates a node after a file operation.  Folders are scanned again.
+ *    Nodes that no longer exist in any pane are removed.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+void DirDiff::RescanNode(DirNode *Node)
+{
+    std::vector<DirNode *> Changed;
+    std::vector<DirNode *> &Kids=UIChildren[Node];
+    std::string Status;
+    DirNode *Parent;
+    bool AnyExists;
+    bool AnyDir;
+    unsigned int r;
+    int p;
+
+    DirCmp_ClearCache();
+    DirCmp_UpdateNodeState(Node,NumPanes,Opts,TextFilters,Node==Root);
+    AnyExists=false;
+    AnyDir=false;
+    for(p=0;p<NumPanes;p++)
+    {
+        if(Node->Exists[p])
+            AnyExists=true;
+        if(Node->Exists[p] && Node->IsDir[p])
+            AnyDir=true;
+    }
+
+    if(!AnyExists && Node!=Root)
+    {
+        Parent=Node->Parent;
+        RemoveUIRow(Node);
+        DirCmp_RemoveNode(Node);
+        if(Parent!=NULL)
+            UIChildren[Parent]=Parent->Children;
+        return;
+    }
+
+    if(AnyDir)
+    {
+        for(r=0;r<Kids.size();r++)
+            RemoveUIRow(Kids[r]);
+        UIChildren[Node].clear();
+        DirScanner Sub(Node,NumPanes,Opts,NameFilters,TextFilters);
+        while(Sub.Step(Status))
+        {
+            Changed=Sub.TakeChangedNodes();
+            for(r=0;r<Changed.size();r++)
+                SyncNode(Changed[r]);
+        }
+        Changed=Sub.TakeChangedNodes();
+        for(r=0;r<Changed.size();r++)
+            SyncNode(Changed[r]);
+    }
+    SyncRowCells(Node);
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::CopySelected
+ *
+ * SYNOPSIS:
+ *    void DirDiff::CopySelected(int Direction);
+ *
+ * PARAMETERS:
+ *    Direction [I] -- -1 to copy to the left, 1 to copy to the right
+ *
+ * FUNCTION:
+ *    Copies the selected files / folders from the focused pane to the next
+ *    pane.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    DirDiff::DeleteSelected()
+ ******************************************************************************/
+void DirDiff::CopySelected(int Direction)
+{
+    std::vector<DirNode *> Sel;
+    std::error_code EC;
+    OSStatInfo Info;
+    std::string Src;
+    std::string Dst;
+    int SrcPane;
+    int DstPane;
+    int r;
+
+    SrcPane=UIDDV_GetFocusedPane(View);
+    if(SrcPane<0)
+        return;
+    DstPane=SrcPane+Direction;
+    if(DstPane<0 || DstPane>=NumPanes)
+        return;
+
+    Sel=SelectedNodes();
+    for(r=Sel.size()-1;r>=0;r--)
+    {
+        if(Sel[r]->Kind!=e_DirNodeKind_Entry || !Sel[r]->Exists[SrcPane])
+            continue;
+        Src=Sel[r]->Paths[SrcPane];
+        Dst=Sel[r]->Paths[DstPane];
+        EC.clear();
+        if(OS_Stat(Src,Info) && Info.IsReg)
+        {
+            std::filesystem::create_directories(
+                    OS_Path(DirCmp_DirName(Dst)),EC);
+            EC.clear();
+            std::filesystem::copy_file(OS_Path(Src),OS_Path(Dst),
+                    std::filesystem::copy_options::overwrite_existing,EC);
+            if(!EC)
+            {
+                std::filesystem::last_write_time(OS_Path(Dst),
+                        std::filesystem::last_write_time(OS_Path(Src),EC),
+                        EC);
+                std::filesystem::permissions(OS_Path(Dst),
+                        std::filesystem::status(OS_Path(Src),EC).
+                        permissions(),EC);
+            }
+        }
+        else if(OS_Stat(Src,Info) && Info.IsDir)
+        {
+            if(OS_Stat(Dst,Info))
+            {
+                if(!UIAskYesNo("Replace folder?",("Another folder with the "
+                        "same name already exists:\n"+Dst+"\n\nIf you "
+                        "replace the existing folder, all files in it "
+                        "will be lost.").c_str()))
+                {
+                    continue;
+                }
+                std::filesystem::remove_all(OS_Path(Dst),EC);
+                EC.clear();
+            }
+            std::filesystem::copy(OS_Path(Src),OS_Path(Dst),
+                    std::filesystem::copy_options::recursive|
+                    std::filesystem::copy_options::overwrite_existing,EC);
+        }
+        if(EC)
+        {
+            UIMsgBox(e_UIMsgBox_Error,"Error copying file",("Couldn't copy "+
+                    Src+"\nto "+Dst+".\n\n"+EC.message()).c_str());
+        }
+        RescanNode(Sel[r]);
+    }
+    MW->NotifyFileChanged(Dst,this);
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::DeleteSelected
+ *
+ * SYNOPSIS:
+ *    void DirDiff::DeleteSelected(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Deletes the selected files / folders from the focused pane (after
+ *    asking).
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    DirDiff::CopySelected()
+ ******************************************************************************/
+void DirDiff::DeleteSelected(void)
+{
+    std::vector<DirNode *> Sel;
+    std::vector<DirNode *> ToDo;
+    std::error_code EC;
+    std::string List;
+    unsigned int r;
+    int Pane;
+
+    Pane=UIDDV_GetFocusedPane(View);
+    if(Pane<0)
+        return;
+    Sel=SelectedNodes();
+    for(r=0;r<Sel.size();r++)
+    {
+        if(Sel[r]->Kind==e_DirNodeKind_Entry && Sel[r]->Exists[Pane] &&
+                Sel[r]!=Root)
+        {
+            ToDo.push_back(Sel[r]);
+            if(ToDo.size()<=10)
+                List+="\n    "+Sel[r]->Paths[Pane];
+        }
+    }
+    if(ToDo.empty())
+        return;
+    if(ToDo.size()>10)
+        List+="\n    ...";
+    if(!UIAskYesNo("Delete?",("Permanently delete these items?"+List).
+            c_str()))
+    {
+        return;
+    }
+    for(r=0;r<ToDo.size();r++)
+    {
+        EC.clear();
+        std::filesystem::remove_all(OS_Path(ToDo[r]->Paths[Pane]),EC);
+        if(EC)
+        {
+            UIMsgBox(e_UIMsgBox_Error,"Error deleting",(ToDo[r]->Paths[Pane]+
+                    "\n\n"+EC.message()).c_str());
+        }
+    }
+    for(r=0;r<ToDo.size();r++)
+        if(NodeExists(Root,ToDo[r]))
+            RescanNode(ToDo[r]);
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::NodeExists
+ *
+ * SYNOPSIS:
+ *    bool DirDiff::NodeExists(DirNode *Node,DirNode *Find);
+ *
+ * PARAMETERS:
+ *    Node [I] -- The node to search under
+ *    Find [I] -- The node to look for (may be a freed pointer)
+ *
+ * FUNCTION:
+ *    Checks if a node is still in the tree.
+ *
+ * RETURNS:
+ *    true -- The node is in the tree
+ *    false -- It's not
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+bool DirDiff::NodeExists(DirNode *Node,DirNode *Find)
+{
+    unsigned int r;
+
+    if(Node==Find)
+        return true;
+    for(r=0;r<Node->Children.size();r++)
+        if(NodeExists(Node->Children[r],Find))
+            return true;
+    return false;
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::MarkSelected
+ *
+ * SYNOPSIS:
+ *    void DirDiff::MarkSelected(void);
+ *    void DirDiff::CompareMarked(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    MarkSelected() remembers the selected entry in the focused pane.
+ *    CompareMarked() compares the marked entry with the selected entry in
+ *    the focused pane (so files with different names can be compared).
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+void DirDiff::MarkSelected(void)
+{
+    std::vector<DirNode *> Sel;
+    DirNode *Old;
+    int Pane;
+
+    Pane=UIDDV_GetFocusedPane(View);
+    Sel=SelectedNodes();
+    if(Pane<0 || Sel.empty() || !Sel[0]->Exists[Pane])
+        return;
+    Old=Marked;
+    Marked=Sel[0];
+    MarkedPane=Pane;
+    if(Old!=NULL)
+        SyncRowCells(Old);
+    SyncRowCells(Marked);
+}
+
+void DirDiff::CompareMarked(void)
+{
+    std::vector<DirNode *> Sel;
+    std::vector<std::string> Paths;
+    int Pane;
+
+    Pane=UIDDV_GetFocusedPane(View);
+    Sel=SelectedNodes();
+    if(Marked==NULL || Pane<0 || Sel.empty() || !Sel[0]->Exists[Pane])
+        return;
+    Paths.push_back(Marked->Paths[MarkedPane]);
+    Paths.push_back(Sel[0]->Paths[Pane]);
+    if(Marked->IsDir[MarkedPane] && Sel[0]->IsDir[Pane])
+        MW->OpenDirDiff(Paths);
+    else if(!Marked->IsDir[MarkedPane] && !Sel[0]->IsDir[Pane])
+        MW->OpenFileDiff(Paths,NULL);
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::OpenExternal
+ *
+ * SYNOPSIS:
+ *    void DirDiff::OpenExternal(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Opens the selected entries in the focused pane with the system's
+ *    default program.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+void DirDiff::OpenExternal(void)
+{
+    std::vector<DirNode *> Sel;
+    unsigned int r;
+    int Pane;
+
+    Pane=UIDDV_GetFocusedPane(View);
+    if(Pane<0)
+        Pane=0;
+    Sel=SelectedNodes();
+    for(r=0;r<Sel.size();r++)
+        if(Sel[r]->Exists[Pane])
+            UIOpenExternal(Sel[r]->Paths[Pane]);
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::FindNode
+ *
+ * SYNOPSIS:
+ *    DirNode *DirDiff::FindNode(DirNode *Node,const std::string &Path);
+ *
+ * PARAMETERS:
+ *    Node [I] -- The node to search under
+ *    Path [I] -- The path to look for
+ *
+ * FUNCTION:
+ *    Finds the node that has a path in any pane.
+ *
+ * RETURNS:
+ *    The node or NULL.
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+DirNode *DirDiff::FindNode(DirNode *Node,const std::string &Path)
+{
+    DirNode *Found;
+    unsigned int r;
+    int p;
+
+    for(p=0;p<NumPanes;p++)
+        if(Node->Paths[p]==Path)
+            return Node;
+    for(r=0;r<Node->Children.size();r++)
+    {
+        Found=FindNode(Node->Children[r],Path);
+        if(Found!=NULL)
+            return Found;
+    }
+    return NULL;
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::FileChanged
+ *
+ * SYNOPSIS:
+ *    void DirDiff::FileChanged(const std::string &Path);
+ *
+ * PARAMETERS:
+ *    Path [I] -- The file that changed
+ *
+ * FUNCTION:
+ *    Updates the row for a file that was saved in another tab.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+void DirDiff::FileChanged(const std::string &Path)
+{
+    DirNode *Node;
+
+    if(Root==NULL || Scanner!=NULL)
+        return;
+    Node=FindNode(Root,Path);
+    if(Node==NULL)
+        return;
+    DirCmp_ClearCache();
+    DirCmp_UpdateNodeState(Node,NumPanes,Opts,TextFilters,Node==Root);
+    SyncRowCells(Node);
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::HandleCmd
+ *
+ * SYNOPSIS:
+ *    void DirDiff::HandleCmd(e_CmdType Cmd);
+ *
+ * PARAMETERS:
+ *    Cmd [I] -- The command
+ *
+ * FUNCTION:
+ *    Does a command.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    Doc::HandleCmd()
+ ******************************************************************************/
+void DirDiff::HandleCmd(e_CmdType Cmd)
+{
+    std::vector<DirNode *> Sel;
+    std::vector<std::string> Paths;
+    std::string Tmp;
+    int Pane;
+    unsigned int r;
+
+    switch(Cmd)
+    {
+        case e_Cmd_FolderCompare:
+            Sel=SelectedNodes();
+            for(r=0;r<Sel.size();r++)
+                RunDiffFromNode(Sel[r]);
+        break;
+        case e_Cmd_FolderMark:
+            MarkSelected();
+        break;
+        case e_Cmd_FolderCompareMarked:
+            CompareMarked();
+        break;
+        case e_Cmd_FolderCopyLeft:
+        case e_Cmd_PushLeft:        // Alt+Left (the same keys as Meld)
+            CopySelected(-1);
+        break;
+        case e_Cmd_FolderCopyRight:
+        case e_Cmd_PushRight:       // Alt+Right
+            CopySelected(1);
+        break;
+        case e_Cmd_FolderDelete:
+            DeleteSelected();
+        break;
+        case e_Cmd_FolderExpandAll:
+            UIDDV_ExpandAll(View,true);
+        break;
+        case e_Cmd_FolderCollapseAll:
+            UIDDV_ExpandAll(View,false);
+        break;
+        case e_Cmd_Refresh:
+            DirCmp_ClearCache();
+            Refresh();
+        break;
+        case e_Cmd_Stop:
+            FinishScan();
+        break;
+        case e_Cmd_PrevChange:
+            UIDDV_MoveToChange(View,-1);
+        break;
+        case e_Cmd_NextChange:
+            UIDDV_MoveToChange(View,1);
+        break;
+        case e_Cmd_Find:
+            UIDDV_StartFind(View);
+        break;
+        case e_Cmd_OpenExternal:
+            OpenExternal();
+        break;
+        case e_Cmd_CopyFullPath:
+            Pane=UIDDV_GetFocusedPane(View);
+            Sel=SelectedNodes();
+            if(Pane>=0 && !Sel.empty())
+                UICopyToClipboard(Sel[0]->Paths[Pane]);
+        break;
+        case e_Cmd_SwapPanes:
+            if(NumPanes==2)
+            {
+                Paths.push_back(Folders[1]);
+                Paths.push_back(Folders[0]);
+                SetFolders(Paths);
+            }
+        break;
+        case e_Cmd_FolderShowSame:
+            g_Settings.FolderShowSame=!g_Settings.FolderShowSame;
+            SaveSettings();
+            MW->ApplySettingsToAll(SETTINGS_CHANGED_FOLDER_COMPARE);
+        break;
+        case e_Cmd_FolderShowNew:
+            g_Settings.FolderShowNew=!g_Settings.FolderShowNew;
+            SaveSettings();
+            MW->ApplySettingsToAll(SETTINGS_CHANGED_FOLDER_COMPARE);
+        break;
+        case e_Cmd_FolderShowModified:
+            g_Settings.FolderShowModified=!g_Settings.FolderShowModified;
+            SaveSettings();
+            MW->ApplySettingsToAll(SETTINGS_CHANGED_FOLDER_COMPARE);
+        break;
+        case e_Cmd_FolderIgnoreCase:
+            g_Settings.FolderIgnoreCase=!g_Settings.FolderIgnoreCase;
+            SaveSettings();
+            MW->ApplySettingsToAll(SETTINGS_CHANGED_FOLDER_COMPARE);
+        break;
+        case e_Cmd_IgnoreBlankLines:
+            g_Settings.IgnoreBlankLines=!g_Settings.IgnoreBlankLines;
+            SaveSettings();
+            MW->ApplySettingsToAll(SETTINGS_CHANGED_FILE_COMPARE);
+        break;
+        default:
+        break;
+    }
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::UpdateCmdStates
+ *
+ * SYNOPSIS:
+ *    void DirDiff::UpdateCmdStates(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Enables the commands that can be used right now.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    Doc::UpdateCmdStates()
+ ******************************************************************************/
+void DirDiff::UpdateCmdStates(void)
+{
+    std::vector<DirNode *> Sel;
+    bool HaveEntry;
+    bool InPane;
+    unsigned int r;
+    int Pane;
+
+    Pane=UIDDV_GetFocusedPane(View);
+    Sel=SelectedNodes();
+    HaveEntry=false;
+    InPane=false;
+    for(r=0;r<Sel.size();r++)
+    {
+        if(Sel[r]->Kind!=e_DirNodeKind_Entry)
+            continue;
+        HaveEntry=true;
+        if(Pane>=0 && Sel[r]->Exists[Pane] && Sel[r]!=Root)
+            InPane=true;
+    }
+
+    EnableCmd(e_Cmd_FolderCompare,HaveEntry);
+    EnableCmd(e_Cmd_FolderMark,InPane);
+    EnableCmd(e_Cmd_FolderCompareMarked,InPane && Marked!=NULL);
+    EnableCmd(e_Cmd_FolderCopyLeft,InPane && Pane>0);
+    EnableCmd(e_Cmd_FolderCopyRight,InPane && Pane<NumPanes-1);
+    EnableCmd(e_Cmd_PushLeft,InPane && Pane>0);
+    EnableCmd(e_Cmd_PushRight,InPane && Pane<NumPanes-1);
+    EnableCmd(e_Cmd_FolderDelete,InPane);
+    EnableCmd(e_Cmd_FolderExpandAll,true);
+    EnableCmd(e_Cmd_FolderCollapseAll,true);
+    EnableCmd(e_Cmd_Refresh,true);
+    EnableCmd(e_Cmd_PrevChange,true);
+    EnableCmd(e_Cmd_NextChange,true);
+    EnableCmd(e_Cmd_Find,true);
+    EnableCmd(e_Cmd_OpenExternal,HaveEntry);
+    EnableCmd(e_Cmd_CopyFullPath,InPane);
+    EnableCmd(e_Cmd_SwapPanes,NumPanes==2);
+    EnableCmd(e_Cmd_FolderShowSame,true);
+    EnableCmd(e_Cmd_FolderShowNew,true);
+    EnableCmd(e_Cmd_FolderShowModified,true);
+    EnableCmd(e_Cmd_FolderIgnoreCase,true);
+    EnableCmd(e_Cmd_IgnoreBlankLines,true);
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::RequestClose
+ *
+ * SYNOPSIS:
+ *    bool DirDiff::RequestClose(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Folder comparisons can always be closed.  Any scan is stopped.
+ *
+ * RETURNS:
+ *    true
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+bool DirDiff::RequestClose(void)
+{
+    StopScan();
+    return true;
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::SettingsChanged
+ *
+ * SYNOPSIS:
+ *    void DirDiff::SettingsChanged(unsigned int What);
+ *
+ * PARAMETERS:
+ *    What [I] -- What kind of settings changed (SETTINGS_CHANGED_xxx bits)
+ *
+ * FUNCTION:
+ *    Applies new settings.  The folders are only scanned again if the
+ *    change affects how folders or files compare (text filters only
+ *    matter if "apply text filters" is on).
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+void DirDiff::SettingsChanged(unsigned int What)
+{
+    unsigned int Rescan;
+
+    if(What&SETTINGS_CHANGED_DISPLAY)
+    {
+        UIDDV_SetColumns(View,g_Settings.FolderShowSize,
+                g_Settings.FolderShowModTime,
+                g_Settings.FolderShowPermissions);
+        UIDDV_ApplySettings(View);
+    }
+
+    Rescan=SETTINGS_CHANGED_FILE_COMPARE|SETTINGS_CHANGED_FOLDER_COMPARE;
+    if(g_Settings.FolderFilterText)
+        Rescan|=SETTINGS_CHANGED_TEXT_FILTERS;
+    if(What&Rescan)
+    {
+        MakeOptions();
+        Refresh();
+    }
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::HandleEvent
+ *
+ * SYNOPSIS:
+ *    bool DirDiff::HandleEvent(const struct UIDDVEvent *Event);
+ *
+ * PARAMETERS:
+ *    Event [I] -- The event from the UI
+ *
+ * FUNCTION:
+ *    Handles an event from the UI view.
+ *
+ * RETURNS:
+ *    true -- The event was handled
+ *    false -- The event was not handled
+ *
+ * SEE ALSO:
+ *    DDV_Event()
+ ******************************************************************************/
+bool DirDiff::HandleEvent(const struct UIDDVEvent *Event)
+{
+    DirNode *Node;
+    std::vector<std::string> Paths;
+    int p;
+
+    switch(Event->EventType)
+    {
+        case e_UIDDVEvent_RowActivated:
+            Node=(DirNode *)Event->Info.RowID;
+            if(!Rows.count(Node))
+                break;
+            for(p=0;p<NumPanes;p++)
+                if(Node->Exists[p] && Node->IsDir[p])
+                    return true;    // The UI expands / collapses folders
+            RunDiffFromNode(Node);
+        break;
+        case e_UIDDVEvent_SelectionChanged:
+        case e_UIDDVEvent_FocusChanged:
+            CmdStatesChanged();
+        break;
+        case e_UIDDVEvent_MessageButton:
+            UIDDV_ClearMessage(View,Event->Info.Msg.MsgID);
+        break;
+        case e_UIDDVEvent_PathChanged:
+            if(Event->Pane<0 || Event->Pane>=NumPanes)
+                break;
+            for(p=0;p<NumPanes;p++)
+                Paths.push_back(p==Event->Pane?std::string(Event->Info.Path):
+                        Folders[p]);
+            SetFolders(Paths);
+        break;
+        case e_UIDDVEvent_Command:
+            HandleCmd(Event->Info.Cmd);
+            MW->UpdateCmdStates();
+        break;
+        case e_UIDDVEventMAX:
+        default:
+            return false;
+    }
+    return true;
+}

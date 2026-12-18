@@ -1,0 +1,431 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>FileDiffView</class>
+ <widget class="QWidget" name="FileDiffView">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1000</width>
+    <height>600</height>
+   </rect>
+  </property>
+  <layout class="QVBoxLayout" name="MainLayout">
+   <property name="leftMargin">
+    <number>0</number>
+   </property>
+   <property name="topMargin">
+    <number>0</number>
+   </property>
+   <property name="rightMargin">
+    <number>0</number>
+   </property>
+   <property name="bottomMargin">
+    <number>0</number>
+   </property>
+   <property name="spacing">
+    <number>2</number>
+   </property>
+   <item>
+    <widget class="QTFDSplitter" name="PanesSplitter">
+     <property name="sizePolicy">
+      <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+       <horstretch>0</horstretch>
+       <verstretch>1</verstretch>
+      </sizepolicy>
+     </property>
+     <property name="orientation">
+      <enum>Qt::Orientation::Horizontal</enum>
+     </property>
+     <property name="childrenCollapsible">
+      <bool>false</bool>
+     </property>
+     <widget class="QWidget" name="Pane0" native="true">
+      <layout class="QVBoxLayout" name="Pane0Layout">
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
+       <property name="spacing">
+        <number>2</number>
+       </property>
+       <item>
+        <layout class="QHBoxLayout" name="Header0Layout">
+         <item>
+          <widget class="QLineEdit" name="Path0">
+           <property name="readOnly">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QToolButton" name="Open0">
+           <property name="toolTip">
+            <string>Open another file in this pane</string>
+           </property>
+           <property name="text">
+            <string>Open...</string>
+           </property>
+           <property name="icon">
+            <iconset resource="../Icons/Icons.qrc">
+             <normaloff>:/silk/folder_page.png</normaloff>:/silk/folder_page.png</iconset>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QToolButton" name="Save0">
+           <property name="toolTip">
+            <string>Save this file</string>
+           </property>
+           <property name="text">
+            <string>Save</string>
+           </property>
+           <property name="icon">
+            <iconset resource="../Icons/Icons.qrc">
+             <normaloff>:/silk/disk.png</normaloff>:/silk/disk.png</iconset>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="Body0Layout">
+         <property name="spacing">
+          <number>0</number>
+         </property>
+         <item>
+          <widget class="QTFDTextEdit" name="Text0" />
+         </item>
+         <item>
+          <widget class="QTFDChunkMap" name="Map0" native="true" />
+         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QLabel" name="Status0">
+         <property name="text">
+          <string />
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="Pane1" native="true">
+      <layout class="QVBoxLayout" name="Pane1Layout">
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
+       <property name="spacing">
+        <number>2</number>
+       </property>
+       <item>
+        <layout class="QHBoxLayout" name="Header1Layout">
+         <item>
+          <widget class="QLineEdit" name="Path1">
+           <property name="readOnly">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QToolButton" name="Open1">
+           <property name="toolTip">
+            <string>Open another file in this pane</string>
+           </property>
+           <property name="text">
+            <string>Open...</string>
+           </property>
+           <property name="icon">
+            <iconset resource="../Icons/Icons.qrc">
+             <normaloff>:/silk/folder_page.png</normaloff>:/silk/folder_page.png</iconset>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QToolButton" name="Save1">
+           <property name="toolTip">
+            <string>Save this file</string>
+           </property>
+           <property name="text">
+            <string>Save</string>
+           </property>
+           <property name="icon">
+            <iconset resource="../Icons/Icons.qrc">
+             <normaloff>:/silk/disk.png</normaloff>:/silk/disk.png</iconset>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="Body1Layout">
+         <property name="spacing">
+          <number>0</number>
+         </property>
+         <item>
+          <widget class="QTFDTextEdit" name="Text1" />
+         </item>
+         <item>
+          <widget class="QTFDChunkMap" name="Map1" native="true" />
+         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QLabel" name="Status1">
+         <property name="text">
+          <string />
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="Pane2" native="true">
+      <layout class="QVBoxLayout" name="Pane2Layout">
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
+       <property name="spacing">
+        <number>2</number>
+       </property>
+       <item>
+        <layout class="QHBoxLayout" name="Header2Layout">
+         <item>
+          <widget class="QLineEdit" name="Path2">
+           <property name="readOnly">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QToolButton" name="Open2">
+           <property name="toolTip">
+            <string>Open another file in this pane</string>
+           </property>
+           <property name="text">
+            <string>Open...</string>
+           </property>
+           <property name="icon">
+            <iconset resource="../Icons/Icons.qrc">
+             <normaloff>:/silk/folder_page.png</normaloff>:/silk/folder_page.png</iconset>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QToolButton" name="Save2">
+           <property name="toolTip">
+            <string>Save this file</string>
+           </property>
+           <property name="text">
+            <string>Save</string>
+           </property>
+           <property name="icon">
+            <iconset resource="../Icons/Icons.qrc">
+             <normaloff>:/silk/disk.png</normaloff>:/silk/disk.png</iconset>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="Body2Layout">
+         <property name="spacing">
+          <number>0</number>
+         </property>
+         <item>
+          <widget class="QTFDTextEdit" name="Text2" />
+         </item>
+         <item>
+          <widget class="QTFDChunkMap" name="Map2" native="true" />
+         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QLabel" name="Status2">
+         <property name="text">
+          <string />
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </widget>
+   </item>
+   <item>
+    <widget class="QFrame" name="FindBar">
+     <property name="frameShape">
+      <enum>QFrame::StyledPanel</enum>
+     </property>
+     <layout class="QGridLayout" name="FindLayout">
+      <property name="leftMargin">
+       <number>4</number>
+      </property>
+      <property name="topMargin">
+       <number>4</number>
+      </property>
+      <property name="rightMargin">
+       <number>4</number>
+      </property>
+      <property name="bottomMargin">
+       <number>4</number>
+      </property>
+      <item row="0" column="0">
+       <widget class="QLabel" name="FindLabel">
+        <property name="text">
+         <string>Find:</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1">
+       <widget class="QLineEdit" name="FindText">
+       </widget>
+      </item>
+      <item row="0" column="2">
+       <widget class="QPushButton" name="FindPrev">
+        <property name="text">
+         <string>Previous</string>
+        </property>
+        <property name="icon">
+         <iconset resource="../Icons/Icons.qrc">
+          <normaloff>:/silk/arrow_up.png</normaloff>:/silk/arrow_up.png</iconset>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="3">
+       <widget class="QPushButton" name="FindNextBtn">
+        <property name="text">
+         <string>Next</string>
+        </property>
+        <property name="icon">
+         <iconset resource="../Icons/Icons.qrc">
+          <normaloff>:/silk/arrow_down.png</normaloff>:/silk/arrow_down.png</iconset>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="4">
+       <widget class="QCheckBox" name="MatchCase">
+        <property name="text">
+         <string>Match case</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="5">
+       <widget class="QCheckBox" name="WholeWord">
+        <property name="text">
+         <string>Whole word</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="6">
+       <widget class="QCheckBox" name="RegEx">
+        <property name="text">
+         <string>Regular expression</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="7">
+       <widget class="QCheckBox" name="WrapAround">
+        <property name="text">
+         <string>Wrap around</string>
+        </property>
+        <property name="checked">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="8">
+       <widget class="QToolButton" name="FindClose">
+        <property name="text">
+         <string>Close</string>
+        </property>
+        <property name="icon">
+         <iconset resource="../Icons/Icons.qrc">
+          <normaloff>:/silk/cross.png</normaloff>:/silk/cross.png</iconset>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="ReplaceLabel">
+        <property name="text">
+         <string>Replace with:</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1">
+       <widget class="QLineEdit" name="ReplaceText">
+       </widget>
+      </item>
+      <item row="1" column="2">
+       <widget class="QPushButton" name="ReplaceBtn">
+        <property name="text">
+         <string>Replace</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="3">
+       <widget class="QPushButton" name="ReplaceAllBtn">
+        <property name="text">
+         <string>Replace All</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="4" colspan="4">
+       <widget class="QLabel" name="FindStatus">
+        <property name="text">
+         <string />
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>QTFDTextEdit</class>
+   <extends>QPlainTextEdit</extends>
+   <header>UI/QT/QT_FDTextEdit.h</header>
+  </customwidget>
+  <customwidget>
+   <class>QTFDChunkMap</class>
+   <extends>QWidget</extends>
+   <header>UI/QT/QT_FDChunkMap.h</header>
+   <container>0</container>
+  </customwidget>
+  <customwidget>
+   <class>QTFDSplitter</class>
+   <extends>QSplitter</extends>
+   <header>UI/QT/QT_FDSplitter.h</header>
+  </customwidget>
+ </customwidgets>
+ <connections />
+ <resources>
+  <include location="../Icons/Icons.qrc" />
+ </resources>
+</ui>
