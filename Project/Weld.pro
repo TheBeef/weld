@@ -10,7 +10,7 @@
 #
 #    Build with:
 #        cd Project
-#        qmake6 Weld.pro    (or qmake for Qt 5.15)
+#        qmake6 Weld.pro
 #        make
 #
 # COPYRIGHT:
@@ -51,6 +51,7 @@ HEADERS += \
     ../src/Filters/Filters.h \
     ../src/OS/OSFile.h \
     ../src/OS/OSProcess.h \
+    ../src/Session/Session.h \
     ../src/Settings/Settings.h \
     ../src/VC/VC.h
 
@@ -69,6 +70,7 @@ SOURCES += \
     ../src/Diff/UnifiedDiff.cpp \
     ../src/DirCompare/DirCompare.cpp \
     ../src/Filters/Filters.cpp \
+    ../src/Session/Session.cpp \
     ../src/Settings/Settings.cpp \
     ../src/VC/VC.cpp \
     ../src/VC/VC_Bazaar.cpp \

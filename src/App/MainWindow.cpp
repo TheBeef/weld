@@ -28,6 +28,7 @@
 #include "App/VCView.h"
 #include "DirCompare/DirCompare.h"
 #include "OS/OSFile.h"
+#include "Session/Session.h"
 #include "Settings/Settings.h"
 #include "UI/UIDialogs.h"
 #include "UI/UISystem.h"
@@ -458,12 +459,12 @@ void MainWindow::NewComparison(void)
     int Count;
     int r;
 
-    FileDirs[0]=&g_Settings.NewDiffFileDir0;
-    FileDirs[1]=&g_Settings.NewDiffFileDir1;
-    FileDirs[2]=&g_Settings.NewDiffFileDir2;
-    FolderDirs[0]=&g_Settings.NewDiffFolderDir0;
-    FolderDirs[1]=&g_Settings.NewDiffFolderDir1;
-    FolderDirs[2]=&g_Settings.NewDiffFolderDir2;
+    FileDirs[0]=&g_Session.NewDiffFileDir0;
+    FileDirs[1]=&g_Session.NewDiffFileDir1;
+    FileDirs[2]=&g_Session.NewDiffFileDir2;
+    FolderDirs[0]=&g_Session.NewDiffFolderDir0;
+    FolderDirs[1]=&g_Session.NewDiffFolderDir1;
+    FolderDirs[2]=&g_Session.NewDiffFolderDir2;
 
     Req.Type=e_NewDiff_File;
     Req.ThreeWay=false;
@@ -472,7 +473,7 @@ void MainWindow::NewComparison(void)
         Req.LastFileDirs[r]=*FileDirs[r];
         Req.LastFolderDirs[r]=*FolderDirs[r];
     }
-    Req.LastVCDir=g_Settings.NewDiffVCDir;
+    Req.LastVCDir=g_Session.NewDiffVCDir;
 
     Accepted=UIRunNewDiffDialog(UIWin,Req);
 
@@ -489,11 +490,11 @@ void MainWindow::NewComparison(void)
         *FileDirs[r]=Req.LastFileDirs[r];
         *FolderDirs[r]=Req.LastFolderDirs[r];
     }
-    if(g_Settings.NewDiffVCDir!=Req.LastVCDir)
+    if(g_Session.NewDiffVCDir!=Req.LastVCDir)
         Changed=true;
-    g_Settings.NewDiffVCDir=Req.LastVCDir;
+    g_Session.NewDiffVCDir=Req.LastVCDir;
     if(Changed)
-        SaveSettings();
+        SaveSession();
 
     if(!Accepted)
         return;

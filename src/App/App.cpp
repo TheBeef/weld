@@ -26,6 +26,7 @@
 #include "App/MainWindow.h"
 #include "OS/OSFile.h"
 #include "OS/OSProcess.h"
+#include "Session/Session.h"
 #include "Settings/Settings.h"
 #include <stdio.h>
 #include <string.h>
@@ -65,9 +66,9 @@ static struct CmdLine m_CmdLine;
  *    argv [I] -- The command line arguments
  *
  * FUNCTION:
- *    Handles the command line and loads the settings.  This is called
- *    before the GUI framework is started (so --help works without a
- *    display).
+ *    Handles the command line and loads the settings and the session info.
+ *    This is called before the GUI framework is started (so --help works
+ *    without a display).
  *
  * RETURNS:
  *    APP_RUN_GUI -- Start the GUI and call AppStart()
@@ -104,6 +105,7 @@ int AppInit(int argc,char *argv[])
         m_CmdLine.Output=OS_NormPath(m_CmdLine.Output);
 
     LoadSettings();
+    LoadSession();
     return APP_RUN_GUI;
 }
 

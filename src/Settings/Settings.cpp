@@ -62,8 +62,6 @@ struct SettingEntry
 static bool FiltersEqual(const std::vector<FilterDef> &A,
         const std::vector<FilterDef> &B);
 static std::string GetSettingsFilename(void);
-static std::string Escape(const std::string &Str);
-static std::string Unescape(const std::string &Str);
 static std::string FilterToString(const FilterDef &Filter);
 static bool FilterFromString(const std::string &Str,FilterDef &Filter);
 static void AddFilter(std::vector<FilterDef> &List,const char *Label,
@@ -118,13 +116,6 @@ static const struct SettingEntry m_SettingsTable[]=
     BOOL_SETTING(VCShowNormal),
     BOOL_SETTING(VCShowUnversioned),
     BOOL_SETTING(VCShowIgnored),
-    STR_SETTING(NewDiffFileDir0),
-    STR_SETTING(NewDiffFileDir1),
-    STR_SETTING(NewDiffFileDir2),
-    STR_SETTING(NewDiffFolderDir0),
-    STR_SETTING(NewDiffFolderDir1),
-    STR_SETTING(NewDiffFolderDir2),
-    STR_SETTING(NewDiffVCDir),
 };
 
 /*******************************************************************************
@@ -191,14 +182,6 @@ void SetDefaultSettings(struct Settings &S)
     S.VCShowNormal=false;
     S.VCShowUnversioned=false;
     S.VCShowIgnored=false;
-
-    S.NewDiffFileDir0="";
-    S.NewDiffFileDir1="";
-    S.NewDiffFileDir2="";
-    S.NewDiffFolderDir0="";
-    S.NewDiffFolderDir1="";
-    S.NewDiffFolderDir2="";
-    S.NewDiffVCDir="";
 
     S.FilenameFilters.clear();
     AddFilter(S.FilenameFilters,"Backups",true,
@@ -285,7 +268,7 @@ bool LoadSettings(void)
         if(Eq==std::string::npos)
             continue;
         Key=Line.substr(0,Eq);
-        Value=Unescape(Line.substr(Eq+1));
+        Value=SettingsUnescape(Line.substr(Eq+1));
 
         if(Key==KEY_FILENAME_FILTER || Key==KEY_TEXT_FILTER)
         {
@@ -386,7 +369,7 @@ bool SaveSettings(void)
                 Out<<g_Settings.*(E->IntPtr);
             break;
             case e_SettingKind_String:
-                Out<<Escape(g_Settings.*(E->StrPtr));
+                Out<<SettingsEscape(g_Settings.*(E->StrPtr));
             break;
             case e_SettingKindMAX:
             default:
@@ -400,17 +383,19 @@ bool SaveSettings(void)
     for(r=0;r<g_Settings.DetectEncodings.size();r++)
     {
         Out<<KEY_DETECT_ENCODING<<"="<<
-                Escape(g_Settings.DetectEncodings[r])<<"\n";
+                SettingsEscape(g_Settings.DetectEncodings[r])<<"\n";
     }
     for(r=0;r<g_Settings.FilenameFilters.size();r++)
     {
         Out<<KEY_FILENAME_FILTER<<"="<<
-                Escape(FilterToString(g_Settings.FilenameFilters[r]))<<"\n";
+                SettingsEscape(FilterToString(g_Settings.FilenameFilters[r]))<<
+                "\n";
     }
     for(r=0;r<g_Settings.TextFilters.size();r++)
     {
         Out<<KEY_TEXT_FILTER<<"="<<
-                Escape(FilterToString(g_Settings.TextFilters[r]))<<"\n";
+                SettingsEscape(FilterToString(g_Settings.TextFilters[r]))<<
+                "\n";
     }
 
     return OS_WriteWholeFile(GetSettingsFilename(),Out.str());
@@ -442,10 +427,10 @@ static std::string GetSettingsFilename(void)
 
 /*******************************************************************************
  * NAME:
- *    Escape
+ *    SettingsEscape
  *
  * SYNOPSIS:
- *    static std::string Escape(const std::string &Str);
+ *    std::string SettingsEscape(const std::string &Str);
  *
  * PARAMETERS:
  *    Str [I] -- The string to escape
@@ -458,9 +443,9 @@ static std::string GetSettingsFilename(void)
  *    The escaped string.
  *
  * SEE ALSO:
- *    Unescape()
+ *    SettingsUnescape()
  ******************************************************************************/
-static std::string Escape(const std::string &Str)
+std::string SettingsEscape(const std::string &Str)
 {
     std::string Ret;
     unsigned int r;
@@ -491,24 +476,24 @@ static std::string Escape(const std::string &Str)
 
 /*******************************************************************************
  * NAME:
- *    Unescape
+ *    SettingsUnescape
  *
  * SYNOPSIS:
- *    static std::string Unescape(const std::string &Str);
+ *    std::string SettingsUnescape(const std::string &Str);
  *
  * PARAMETERS:
  *    Str [I] -- The string to unescape
  *
  * FUNCTION:
- *    Undoes Escape().
+ *    Undoes SettingsEscape().
  *
  * RETURNS:
  *    The unescaped string.
  *
  * SEE ALSO:
- *    Escape()
+ *    SettingsEscape()
  ******************************************************************************/
-static std::string Unescape(const std::string &Str)
+std::string SettingsUnescape(const std::string &Str)
 {
     std::string Ret;
     unsigned int r;
