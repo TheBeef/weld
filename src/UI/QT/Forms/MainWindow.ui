@@ -3,10 +3,6 @@
  <class>MainWindow</class>
  <widget class="QMainWindow" name="MainWindow">
   <property name="geometry"><rect><x>0</x><y>0</y><width>1100</width><height>750</height></rect></property>
-  <property name="windowIcon">
-   <iconset resource="../Icons/Icons.qrc">
-    <normaloff>:/silk/page_white_copy.png</normaloff>:/silk/page_white_copy.png</iconset>
-  </property>
   <property name="windowTitle"><string>Weld</string></property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QVBoxLayout" name="CentralLayout">

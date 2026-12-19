@@ -9,6 +9,9 @@
     copy_arrow.png is the arrow drawn on the link map to copy a change
     (it points right, and is mirrored for right to left).
 
+    weld/ holds the Weld program icon.  The .png and .ico files are made
+    from weld.svg (48 pixels and up) and weld_small.svg (under 48 pixels).
+
     To use another Silk icon, copy its .png into silk/ and add a <file>
     line for it below, then pick it in Qt Designer.
 -->
@@ -72,5 +75,12 @@
     <file>silk/zoom.png</file>
     <file>silk/zoom_in.png</file>
     <file>silk/zoom_out.png</file>
+    <file>weld/weld_16.png</file>
+    <file>weld/weld_24.png</file>
+    <file>weld/weld_32.png</file>
+    <file>weld/weld_48.png</file>
+    <file>weld/weld_64.png</file>
+    <file>weld/weld_128.png</file>
+    <file>weld/weld_256.png</file>
 </qresource>
 </RCC>

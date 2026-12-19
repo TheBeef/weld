@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Weld program icon (under 48 pixels). Copyright 2026 by Paul Hutchinson -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4d8fe0"/><stop offset="1" stop-color="#2459a8"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3fb58a"/><stop offset="1" stop-color="#1c7a5c"/>
+    </linearGradient>
+    <linearGradient id="bead" gradientUnits="userSpaceOnUse" x1="0" y1="80" x2="0" y2="232">
+      <stop offset="0" stop-color="#fff3b0"/><stop offset=".3" stop-color="#ffb52e"/>
+      <stop offset="1" stop-color="#d9541e"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#ffd75e" stop-opacity=".95"/><stop offset="1" stop-color="#ffb52e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#left)" d="M120.0 32H32A32 32 0 0 0 0 64V208A32 32 0 0 0 32 240H120.0Z"/>
+  <path fill="url(#right)" d="M136.0 32H224A32 32 0 0 1 256 64V208A32 32 0 0 1 224 240H136.0Z"/>
+  <rect x="28" y="128" width="56" height="20" fill="#fff"/>
+  <rect x="172" y="128" width="56" height="20" fill="#fff"/>
+  <rect x="28" y="176" width="56" height="20" fill="#fff"/>
+  <rect x="172" y="176" width="56" height="20" fill="#fff"/>
+  <rect x="108" y="80" width="40" height="160" rx="12" fill="url(#bead)"/>
+  <polygon points="128.0,0.0 149.2,58.8 177.6,80.0 149.2,101.2 128.0,160.0 106.8,101.2 78.4,80.0 106.8,58.8" fill="#ffc933" stroke="#a83a10" stroke-width="6"/>
+  <circle cx="128" cy="80" r="24" fill="#fffbe6"/>
+</svg>

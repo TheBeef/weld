@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Weld program icon (48 pixels and up). Copyright 2026 by Paul Hutchinson -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4d8fe0"/><stop offset="1" stop-color="#2459a8"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3fb58a"/><stop offset="1" stop-color="#1c7a5c"/>
+    </linearGradient>
+    <linearGradient id="bead" gradientUnits="userSpaceOnUse" x1="0" y1="84" x2="0" y2="232">
+      <stop offset="0" stop-color="#fff3b0"/><stop offset=".3" stop-color="#ffb52e"/>
+      <stop offset="1" stop-color="#d9541e"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#ffd75e" stop-opacity=".95"/><stop offset="1" stop-color="#ffb52e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#left)" d="M122.0 32H36A22 22 0 0 0 14 54V206A22 22 0 0 0 36 228H122.0Z"/>
+  <path fill="url(#right)" d="M134.0 32H220A22 22 0 0 1 242 54V206A22 22 0 0 1 220 228H134.0Z"/>
+  <rect x="32" y="64" width="60" height="11" rx="5.5" fill="#fff" fill-opacity="0.9"/>
+  <rect x="32" y="92" width="38" height="11" rx="5.5" fill="#fff" fill-opacity="0.9"/>
+  <rect x="32" y="120" width="54" height="11" rx="5.5" fill="#fff" fill-opacity="0.9"/>
+  <rect x="32" y="148" width="42" height="11" rx="5.5" fill="#fff" fill-opacity="0.9"/>
+  <rect x="32" y="176" width="58" height="11" rx="5.5" fill="#fff" fill-opacity="0.9"/>
+  <rect x="32" y="204" width="34" height="11" rx="5.5" fill="#fff" fill-opacity="0.9"/>
+  <rect x="164" y="64" width="44" height="11" rx="5.5" fill="#fff" fill-opacity="0.9"/>
+  <rect x="164" y="92" width="60" height="11" rx="5.5" fill="#fff" fill-opacity="0.9"/>
+  <rect x="164" y="120" width="36" height="11" rx="5.5" fill="#fff" fill-opacity="0.9"/>
+  <rect x="164" y="148" width="58" height="11" rx="5.5" fill="#fff" fill-opacity="0.9"/>
+  <rect x="164" y="176" width="46" height="11" rx="5.5" fill="#fff" fill-opacity="0.9"/>
+  <rect x="164" y="204" width="60" height="11" rx="5.5" fill="#fff" fill-opacity="0.9"/>
+  <g fill="url(#bead)" stroke="#a83a10" stroke-width="2.5">
+    <ellipse cx="128" cy="220" rx="18" ry="13"/>
+    <ellipse cx="128" cy="206" rx="18" ry="13"/>
+    <ellipse cx="128" cy="192" rx="18" ry="13"/>
+    <ellipse cx="128" cy="178" rx="18" ry="13"/>
+    <ellipse cx="128" cy="164" rx="18" ry="13"/>
+    <ellipse cx="128" cy="150" rx="18" ry="13"/>
+    <ellipse cx="128" cy="136" rx="18" ry="13"/>
+    <ellipse cx="128" cy="122" rx="18" ry="13"/>
+    <ellipse cx="128" cy="108" rx="18" ry="13"/>
+    <ellipse cx="128" cy="94" rx="18" ry="13"/>
+  </g>
+  <circle cx="128" cy="86" r="74" fill="url(#glow)"/>
+  <polygon points="128.0,20.0 134.5,70.3 156.9,57.1 143.7,79.5 194.0,86.0 143.7,92.5 156.9,114.9 134.5,101.7 128.0,152.0 121.5,101.7 99.1,114.9 112.3,92.5 62.0,86.0 112.3,79.5 99.1,57.1 121.5,70.3" fill="#ffc933"/>
+  <polygon points="128.0,44.0 132.6,74.9 146.4,67.6 139.1,81.4 170.0,86.0 139.1,90.6 146.4,104.4 132.6,97.1 128.0,128.0 123.4,97.1 109.6,104.4 116.9,90.6 86.0,86.0 116.9,81.4 109.6,67.6 123.4,74.9" fill="#fffbe6"/>
+  <circle cx="62" cy="24" r="6" fill="#ffb52e"/>
+  <circle cx="196" cy="20" r="7" fill="#ffb52e"/>
+  <circle cx="92" cy="10" r="4.5" fill="#ffb52e"/>
+  <circle cx="166" cy="8" r="4" fill="#ffb52e"/>
+</svg>

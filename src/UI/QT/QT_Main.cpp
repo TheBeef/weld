@@ -22,6 +22,7 @@
 /*** HEADER FILES TO INCLUDE  ***/
 #include "App/App.h"
 #include <QApplication>
+#include <QIcon>
 
 /*** DEFINES                  ***/
 
@@ -32,6 +33,17 @@
 /*** FUNCTION PROTOTYPES      ***/
 
 /*** VARIABLE DEFINITIONS     ***/
+/* The program icon in each size (see UI/QT/Icons/weld) */
+static const char *m_ProgramIconFiles[]=
+{
+    ":/weld/weld_16.png",
+    ":/weld/weld_24.png",
+    ":/weld/weld_32.png",
+    ":/weld/weld_48.png",
+    ":/weld/weld_64.png",
+    ":/weld/weld_128.png",
+    ":/weld/weld_256.png",
+};
 
 /*******************************************************************************
  * NAME:
@@ -55,6 +67,8 @@
  ******************************************************************************/
 int main(int argc,char *argv[])
 {
+    QIcon ProgramIcon;
+    unsigned int r;
     int Ret;
 
     Ret=AppInit(argc,argv);
@@ -65,6 +79,10 @@ int main(int argc,char *argv[])
     QApplication::setApplicationName("Weld");
     QApplication::setOrganizationName("Paul Hutchinson");
     QApplication::setApplicationVersion(APP_VERSION);
+
+    for(r=0;r<sizeof(m_ProgramIconFiles)/sizeof(m_ProgramIconFiles[0]);r++)
+        ProgramIcon.addFile(m_ProgramIconFiles[r]);
+    QApplication::setWindowIcon(ProgramIcon);
 
     if(!AppStart())
         return 1;

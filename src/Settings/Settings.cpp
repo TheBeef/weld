@@ -30,10 +30,6 @@
 /*** DEFINES                  ***/
 #define SETTINGS_FILENAME           "weld.conf"
 
-/* Where the settings were before the program was renamed from CMeld (they
-   are read if there are no Weld settings yet) */
-#define OLD_SETTINGS_DIR            "cmeld"
-#define OLD_SETTINGS_FILENAME       "cmeld.conf"
 #define KEY_FILENAME_FILTER         "FilenameFilter"
 #define KEY_TEXT_FILTER             "TextFilter"
 #define KEY_DETECT_ENCODING         "DetectEncoding"
@@ -70,12 +66,9 @@ static void AddFilter(std::vector<FilterDef> &List,const char *Label,
 /*** VARIABLE DEFINITIONS     ***/
 struct Settings g_Settings;
 
-#define BOOL_SETTING(name)  {#name,e_SettingKind_Bool,&Settings::name,\
-        NULL,NULL}
-#define INT_SETTING(name)   {#name,e_SettingKind_Int,NULL,&Settings::name,\
-        NULL}
-#define STR_SETTING(name)   {#name,e_SettingKind_String,NULL,NULL,\
-        &Settings::name}
+#define BOOL_SETTING(name)  {#name,e_SettingKind_Bool,&Settings::name,NULL,NULL}
+#define INT_SETTING(name)   {#name,e_SettingKind_Int,NULL,&Settings::name,NULL}
+#define STR_SETTING(name)   {#name,e_SettingKind_String,NULL,NULL,&Settings::name}
 
 static const struct SettingEntry m_SettingsTable[]=
 {
@@ -246,16 +239,7 @@ bool LoadSettings(void)
 
     SetDefaultSettings(g_Settings);
     if(!OS_ReadWholeFile(GetSettingsFilename(),Data))
-    {
-        /* No settings yet, use the ones from CMeld if there are any (they
-           are saved as Weld settings the next time the settings are
-           saved) */
-        if(!OS_ReadWholeFile(OS_DirName(OS_GetConfigDir())+"/"+
-                OLD_SETTINGS_DIR+"/"+OLD_SETTINGS_FILENAME,Data))
-        {
-            return false;
-        }
-    }
+        return false;
 
     SeenFilenameFilter=false;
     SeenTextFilter=false;
