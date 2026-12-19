@@ -118,6 +118,13 @@ static const struct SettingEntry m_SettingsTable[]=
     BOOL_SETTING(VCShowNormal),
     BOOL_SETTING(VCShowUnversioned),
     BOOL_SETTING(VCShowIgnored),
+    STR_SETTING(NewDiffFileDir0),
+    STR_SETTING(NewDiffFileDir1),
+    STR_SETTING(NewDiffFileDir2),
+    STR_SETTING(NewDiffFolderDir0),
+    STR_SETTING(NewDiffFolderDir1),
+    STR_SETTING(NewDiffFolderDir2),
+    STR_SETTING(NewDiffVCDir),
 };
 
 /*******************************************************************************
@@ -184,6 +191,14 @@ void SetDefaultSettings(struct Settings &S)
     S.VCShowNormal=false;
     S.VCShowUnversioned=false;
     S.VCShowIgnored=false;
+
+    S.NewDiffFileDir0="";
+    S.NewDiffFileDir1="";
+    S.NewDiffFileDir2="";
+    S.NewDiffFolderDir0="";
+    S.NewDiffFolderDir1="";
+    S.NewDiffFolderDir2="";
+    S.NewDiffVCDir="";
 
     S.FilenameFilters.clear();
     AddFilter(S.FilenameFilters,"Backups",true,

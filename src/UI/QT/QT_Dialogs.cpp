@@ -32,6 +32,7 @@
 #include <QClipboard>
 #include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QMessageBox>
 #include <QPushButton>
@@ -64,7 +65,10 @@ static const int m_TimeResolutions[]={1,100,1000000000,2000000000,-1};
  * PARAMETERS:
  *    Win [I] -- The parent window
  *    Req [I/O] -- The request.  The type is used to pick the starting tab.
- *                 Filled in with what the user picked.
+ *                 Filled in with what the user picked.  The LastFileDirs,
+ *                 LastFolderDirs and LastVCDir are where the "..." buttons
+ *                 start and are updated with the folders the user picks
+ *                 (even if the user cancels).
  *
  * FUNCTION:
  *    Asks the user what to compare.
@@ -85,6 +89,8 @@ bool UIRunNewDiffDialog(t_UIMainWindow *Win,struct NewDiffRequest &Req)
     QToolButton *FileBtn[3];
     QToolButton *FolderBtn[3];
     QLineEdit *Edit;
+    std::string *LastDir;
+    int Count;
     int p;
 
     UI.setupUi(&Dlg);
@@ -101,30 +107,53 @@ bool UIRunNewDiffDialog(t_UIMainWindow *Win,struct NewDiffRequest &Req)
     FolderBtn[1]=UI.FolderBrowse1;
     FolderBtn[2]=UI.FolderBrowse2;
 
+    /* The "..." buttons start at what is in the input, or if it's empty
+       the last folder picked for that input */
     for(p=0;p<3;p++)
     {
         Edit=Files[p];
-        QObject::connect(FileBtn[p],&QToolButton::clicked,&Dlg,[&Dlg,Edit]()
+        LastDir=&Req.LastFileDirs[p];
+        QObject::connect(FileBtn[p],&QToolButton::clicked,&Dlg,
+                [&Dlg,Edit,LastDir]()
         {
-            QString F=QFileDialog::getOpenFileName(&Dlg,"Select File",
-                    Edit->text());
+            QString Start=Edit->text().trimmed();
+            if(Start.isEmpty())
+                Start=QString::fromStdString(*LastDir);
+            QString F=QFileDialog::getOpenFileName(&Dlg,"Select File",Start);
             if(!F.isEmpty())
+            {
                 Edit->setText(F);
+                *LastDir=QFileInfo(F).absolutePath().toStdString();
+            }
         });
         Edit=Folders[p];
+        LastDir=&Req.LastFolderDirs[p];
         QObject::connect(FolderBtn[p],&QToolButton::clicked,&Dlg,
-                [&Dlg,Edit]()
+                [&Dlg,Edit,LastDir]()
         {
-            QString F=QTGetFolder(&Dlg,"Select Folder",Edit->text());
+            QString Start=Edit->text().trimmed();
+            if(Start.isEmpty())
+                Start=QString::fromStdString(*LastDir);
+            QString F=QTGetFolder(&Dlg,"Select Folder",Start);
             if(!F.isEmpty())
+            {
                 Edit->setText(F);
+                *LastDir=F.toStdString();
+            }
         });
     }
-    QObject::connect(UI.VCBrowse,&QToolButton::clicked,&Dlg,[&Dlg,&UI]()
+    QObject::connect(UI.VCBrowse,&QToolButton::clicked,&Dlg,
+            [&Dlg,&UI,&Req]()
     {
-        QString F=QTGetFolder(&Dlg,"Select Folder",UI.VCFolder->text());
+        QString Start=UI.VCFolder->text().trimmed();
+        if(Start.isEmpty())
+            Start=QString::fromStdString(Req.LastVCDir);
+        QString F=QTGetFolder(&Dlg,"Select Folder",Start);
         if(!F.isEmpty())
+        {
             UI.VCFolder->setText(F);
+            Req.LastVCDir=F.toStdString();
+        }
     });
 
     auto Update3Way=[&UI]()
@@ -158,6 +187,17 @@ bool UIRunNewDiffDialog(t_UIMainWindow *Win,struct NewDiffRequest &Req)
                 Req.ThreeWay=UI.FileThreeWay->isChecked();
                 for(p=0;p<3;p++)
                     Req.Paths[p]=Files[p]->text().trimmed().toStdString();
+
+                /* Remember the folders of typed in files too */
+                Count=Req.ThreeWay?3:2;
+                for(p=0;p<Count;p++)
+                {
+                    if(!Req.Paths[p].empty())
+                    {
+                        Req.LastFileDirs[p]=QFileInfo(QString::fromStdString(
+                                Req.Paths[p])).absolutePath().toStdString();
+                    }
+                }
                 return true;
             case e_NewDiff_Folder:
                 Req.ThreeWay=UI.FolderThreeWay->isChecked();
@@ -170,6 +210,9 @@ bool UIRunNewDiffDialog(t_UIMainWindow *Win,struct NewDiffRequest &Req)
                             "Please pick the folders to compare.");
                     continue;
                 }
+                Count=Req.ThreeWay?3:2;
+                for(p=0;p<Count;p++)
+                    Req.LastFolderDirs[p]=Req.Paths[p];
                 return true;
             case e_NewDiff_VC:
                 Req.ThreeWay=false;
@@ -180,6 +223,7 @@ bool UIRunNewDiffDialog(t_UIMainWindow *Win,struct NewDiffRequest &Req)
                             "Please pick a folder.");
                     continue;
                 }
+                Req.LastVCDir=Req.Paths[0];
                 return true;
             case e_NewDiffMAX:
             default:

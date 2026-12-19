@@ -98,6 +98,15 @@ struct Settings
     bool VCShowUnversioned;
     bool VCShowIgnored;
 
+    /* New comparison dialog (the last folder picked for each input) */
+    std::string NewDiffFileDir0;        // File, left
+    std::string NewDiffFileDir1;        // File, middle / right
+    std::string NewDiffFileDir2;        // File, right (3 way)
+    std::string NewDiffFolderDir0;      // Folder, left
+    std::string NewDiffFolderDir1;      // Folder, middle / right
+    std::string NewDiffFolderDir2;      // Folder, right (3 way)
+    std::string NewDiffVCDir;           // Version control
+
     /* Filters */
     std::vector<FilterDef> FilenameFilters;
     std::vector<FilterDef> TextFilters;

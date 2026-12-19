@@ -46,6 +46,11 @@ struct NewDiffRequest
     e_NewDiffType Type;
     bool ThreeWay;
     std::string Paths[3];
+    /* The folder each "..." button starts in when its input is empty.
+       Updated with the folders the user picks. */
+    std::string LastFileDirs[3];
+    std::string LastFolderDirs[3];
+    std::string LastVCDir;
 };
 
 struct CommitRequest

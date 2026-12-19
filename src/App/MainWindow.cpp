@@ -451,12 +451,51 @@ void MainWindow::NewComparison(void)
 {
     struct NewDiffRequest Req;
     std::vector<std::string> Paths;
+    std::string *FileDirs[3];
+    std::string *FolderDirs[3];
+    bool Accepted;
+    bool Changed;
     int Count;
     int r;
 
+    FileDirs[0]=&g_Settings.NewDiffFileDir0;
+    FileDirs[1]=&g_Settings.NewDiffFileDir1;
+    FileDirs[2]=&g_Settings.NewDiffFileDir2;
+    FolderDirs[0]=&g_Settings.NewDiffFolderDir0;
+    FolderDirs[1]=&g_Settings.NewDiffFolderDir1;
+    FolderDirs[2]=&g_Settings.NewDiffFolderDir2;
+
     Req.Type=e_NewDiff_File;
     Req.ThreeWay=false;
-    if(!UIRunNewDiffDialog(UIWin,Req))
+    for(r=0;r<3;r++)
+    {
+        Req.LastFileDirs[r]=*FileDirs[r];
+        Req.LastFolderDirs[r]=*FolderDirs[r];
+    }
+    Req.LastVCDir=g_Settings.NewDiffVCDir;
+
+    Accepted=UIRunNewDiffDialog(UIWin,Req);
+
+    /* Remember where the "..." buttons were last used (even if the user
+       cancelled) */
+    Changed=false;
+    for(r=0;r<3;r++)
+    {
+        if(*FileDirs[r]!=Req.LastFileDirs[r] ||
+                *FolderDirs[r]!=Req.LastFolderDirs[r])
+        {
+            Changed=true;
+        }
+        *FileDirs[r]=Req.LastFileDirs[r];
+        *FolderDirs[r]=Req.LastFolderDirs[r];
+    }
+    if(g_Settings.NewDiffVCDir!=Req.LastVCDir)
+        Changed=true;
+    g_Settings.NewDiffVCDir=Req.LastVCDir;
+    if(Changed)
+        SaveSettings();
+
+    if(!Accepted)
         return;
 
     Count=Req.ThreeWay?3:2;
