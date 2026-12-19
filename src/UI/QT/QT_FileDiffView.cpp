@@ -21,7 +21,6 @@
 
 /*** HEADER FILES TO INCLUDE  ***/
 #include "UI/QT/QT_FileDiffView.h"
-#include "Settings/Settings.h"
 #include "ui_FileDiffView.h"
 #include <QEvent>
 #include <QFontDatabase>
@@ -100,7 +99,6 @@ QTFileDiffView::QTFileDiffView(QTMainWindow *Win,uintptr_t NewID) :
         QWidget(nullptr),ui(new Ui::FileDiffView)
 {
     QList<QAction *> Ctx;
-    QShortcut *Esc;
     static const e_CmdType CtxCmds[]=
     {
         e_Cmd_PushLeft,e_Cmd_PushRight,e_Cmd_PullLeft,e_Cmd_PullRight,
@@ -117,7 +115,15 @@ QTFileDiffView::QTFileDiffView(QTMainWindow *Win,uintptr_t NewID) :
 
     ID=NewID;
     MainWin=Win;
-    LastFocus=-1;
+    Settings.UseSystemFont=true;
+    Settings.FontSize=0;
+    Settings.IndentWidth=8;
+    Settings.InsertSpaces=false;
+    Settings.ShowLineNumbers=true;
+    Settings.ShowWhitespace=false;
+    Settings.HighlightCurrentLine=false;
+    Settings.WrapLines=false;
+    Settings.ShowOverviewMap=true;
     Zoom=0;
     InScroll=false;
     ui->setupUi(this);
@@ -181,20 +187,22 @@ QTFileDiffView::QTFileDiffView(QTMainWindow *Win,uintptr_t NewID) :
     Link[1]->Associate(Text[1],Text[2],1);
     for(p=0;p<UIFDV_MAX_PANES-1;p++)
     {
-        connect(Link[p],&QTFDLinkMap::ChunkAction,this,[this](int FromPane,
-                int ToPane,int StartA,int EndA,int StartB,int EndB,
-                int Action)
+        connect(Link[p],&QTFDLinkMap::ChunkClicked,this,[this](
+                const struct UIFDVEventChunkClick &Click)
+        {
+            struct UIFDVEvent Event;
+            Event.EventType=e_UIFDVEvent_ChunkClicked;
+            Event.Pane=Click.Chunk.FromPane;
+            Event.Info.ChunkClick=Click;
+            SendEvent(Event);
+        });
+        connect(Link[p],&QTFDLinkMap::ChunkAction,this,[this](
+                const struct UIFDVEventChunk &Chunk)
         {
             struct UIFDVEvent Event;
             Event.EventType=e_UIFDVEvent_ChunkAction;
-            Event.Pane=FromPane;
-            Event.Info.Chunk.FromPane=FromPane;
-            Event.Info.Chunk.ToPane=ToPane;
-            Event.Info.Chunk.StartA=StartA;
-            Event.Info.Chunk.EndA=EndA;
-            Event.Info.Chunk.StartB=StartB;
-            Event.Info.Chunk.EndB=EndB;
-            Event.Info.Chunk.Action=(e_UIChunkActionType)Action;
+            Event.Pane=Chunk.FromPane;
+            Event.Info.Chunk=Chunk;
             SendEvent(Event);
         });
         connect(Link[p],&QTFDLinkMap::Wheel,this,[this](int Direction)
@@ -208,8 +216,7 @@ QTFileDiffView::QTFileDiffView(QTMainWindow *Win,uintptr_t NewID) :
     }
 
     /* The dividers between the panes are the link maps.  Dragging a link
-       map resizes the panes on either side, double clicking it makes the
-       panes equal. */
+       map resizes the panes on either side. */
     UserSizedPanes=false;
     for(p=0;p<UIFDV_MAX_PANES;p++)
         ui->PanesSplitter->setStretchFactor(p,1);
@@ -217,7 +224,10 @@ QTFileDiffView::QTFileDiffView(QTMainWindow *Win,uintptr_t NewID) :
     {
         connect(Link[p],&QTFDLinkMap::DoubleClicked,this,[this]()
         {
-            EqualPaneWidths();
+            struct UIFDVEvent Event;
+            Event.EventType=e_UIFDVEvent_LinkMapDblClick;
+            Event.Pane=-1;
+            SendEvent(Event);
         });
     }
     ui->PanesSplitter->installEventFilter(this);
@@ -226,37 +236,7 @@ QTFileDiffView::QTFileDiffView(QTMainWindow *Win,uintptr_t NewID) :
         UserSizedPanes=true;
     });
 
-    /* Find bar */
-    ui->FindBar->hide();
-    connect(ui->FindNextBtn,&QPushButton::clicked,this,[this]()
-    {
-        DoFind(false);
-    });
-    connect(ui->FindPrev,&QPushButton::clicked,this,[this]()
-    {
-        DoFind(true);
-    });
-    connect(ui->FindText,&QLineEdit::returnPressed,this,[this]()
-    {
-        DoFind(false);
-    });
-    connect(ui->ReplaceBtn,&QPushButton::clicked,this,[this]()
-    {
-        DoReplace(false);
-    });
-    connect(ui->ReplaceAllBtn,&QPushButton::clicked,this,[this]()
-    {
-        DoReplace(true);
-    });
-    connect(ui->FindClose,&QToolButton::clicked,ui->FindBar,&QWidget::hide);
-    Esc=new QShortcut(QKeySequence(Qt::Key_Escape),ui->FindBar);
-    Esc->setContext(Qt::WidgetWithChildrenShortcut);
-    connect(Esc,&QShortcut::activated,this,[this]()
-    {
-        ui->FindBar->hide();
-        FindTarget()->setFocus();
-    });
-
+    ConnectFindBar();
     SetNumPanes(2);
 }
 
@@ -328,7 +308,6 @@ void QTFileDiffView::ConnectPane(int PaneNum)
     connect(Edit,&QTFDTextEdit::GotFocus,this,[this,PaneNum]()
     {
         struct UIFDVEvent Event;
-        LastFocus=PaneNum;
         Event.EventType=e_UIFDVEvent_FocusChanged;
         Event.Pane=PaneNum;
         SendEvent(Event);
@@ -400,6 +379,74 @@ void QTFileDiffView::ConnectPane(int PaneNum)
         Event.Pane=PaneNum;
         SendEvent(Event);
     });
+}
+
+/*******************************************************************************
+ * NAME:
+ *    QTFileDiffView::ConnectFindBar
+ *
+ * SYNOPSIS:
+ *    void QTFileDiffView::ConnectFindBar(void);
+ *    void QTFileDiffView::SendFindBarEvent(e_UIFDVFindBarType What);
+ *
+ * PARAMETERS:
+ *    What [I] -- What the user did
+ *
+ * FUNCTION:
+ *    ConnectFindBar() connects the widgets on the find bar so they send
+ *    events.  SendFindBarEvent() sends one of these events to the program.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    QTFileDiffView::SendEvent()
+ ******************************************************************************/
+void QTFileDiffView::ConnectFindBar(void)
+{
+    QShortcut *Esc;
+
+    ui->FindBar->hide();
+    connect(ui->FindNextBtn,&QPushButton::clicked,this,[this]()
+    {
+        SendFindBarEvent(e_UIFDVFindBar_Next);
+    });
+    connect(ui->FindPrev,&QPushButton::clicked,this,[this]()
+    {
+        SendFindBarEvent(e_UIFDVFindBar_Previous);
+    });
+    connect(ui->FindText,&QLineEdit::returnPressed,this,[this]()
+    {
+        SendFindBarEvent(e_UIFDVFindBar_Next);
+    });
+    connect(ui->ReplaceBtn,&QPushButton::clicked,this,[this]()
+    {
+        SendFindBarEvent(e_UIFDVFindBar_Replace);
+    });
+    connect(ui->ReplaceAllBtn,&QPushButton::clicked,this,[this]()
+    {
+        SendFindBarEvent(e_UIFDVFindBar_ReplaceAll);
+    });
+    connect(ui->FindClose,&QToolButton::clicked,this,[this]()
+    {
+        SendFindBarEvent(e_UIFDVFindBar_Close);
+    });
+    Esc=new QShortcut(QKeySequence(Qt::Key_Escape),ui->FindBar);
+    Esc->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(Esc,&QShortcut::activated,this,[this]()
+    {
+        SendFindBarEvent(e_UIFDVFindBar_Escape);
+    });
+}
+
+void QTFileDiffView::SendFindBarEvent(e_UIFDVFindBarType What)
+{
+    struct UIFDVEvent Event;
+
+    Event.EventType=e_UIFDVEvent_FindBar;
+    Event.Pane=-1;
+    Event.Info.FindBar=What;
+    SendEvent(Event);
 }
 
 /*******************************************************************************
@@ -529,8 +576,8 @@ bool QTFileDiffView::eventFilter(QObject *Obj,QEvent *Event)
  *    NONE
  *
  * FUNCTION:
- *    Applies the editor settings (font, tabs, line numbers, etc) to all
- *    the panes.
+ *    Applies the editor settings in 'Settings' (font, tabs, line numbers,
+ *    etc) and the zoom to all the panes.
  *
  * RETURNS:
  *    NONE
@@ -542,22 +589,18 @@ void QTFileDiffView::ApplySettings(void)
 {
     QFont Font;
     QTextOption Opt;
-    QStringList Parts;
-    int Size;
     int p;
 
-    if(g_Settings.UseSystemFont)
+    if(Settings.UseSystemFont)
     {
         Font=QFontDatabase::systemFont(QFontDatabase::FixedFont);
     }
     else
     {
-        Parts=QString::fromStdString(g_Settings.CustomFont).split(',');
-        Font=QFont(Parts.value(0).trimmed());
+        Font=QFont(QString::fromStdString(Settings.FontFamily));
         Font.setStyleHint(QFont::Monospace);
-        Size=Parts.value(1).trimmed().toInt();
-        if(Size>0)
-            Font.setPointSize(Size);
+        if(Settings.FontSize>0)
+            Font.setPointSize(Settings.FontSize);
     }
     if(Font.pointSize()>0)
         Font.setPointSize(qMax(4,Font.pointSize()+Zoom));
@@ -566,18 +609,18 @@ void QTFileDiffView::ApplySettings(void)
     {
         Text[p]->setFont(Font);
         Text[p]->setTabStopDistance(QFontMetricsF(Font).horizontalAdvance(
-                ' ')*g_Settings.IndentWidth);
-        Text[p]->SetShowLineNumbers(g_Settings.ShowLineNumbers);
-        Text[p]->SetHighlightCurrentLine(g_Settings.HighlightCurrentLine);
-        Text[p]->SetInsertSpaces(g_Settings.InsertSpacesInsteadOfTabs,
-                g_Settings.IndentWidth);
-        Text[p]->setLineWrapMode(g_Settings.WrapLines?
+                ' ')*Settings.IndentWidth);
+        Text[p]->SetShowLineNumbers(Settings.ShowLineNumbers);
+        Text[p]->SetHighlightCurrentLine(Settings.HighlightCurrentLine);
+        Text[p]->SetInsertSpaces(Settings.InsertSpaces,
+                Settings.IndentWidth);
+        Text[p]->setLineWrapMode(Settings.WrapLines?
                 QPlainTextEdit::WidgetWidth:QPlainTextEdit::NoWrap);
         Opt=Text[p]->document()->defaultTextOption();
-        Opt.setFlags(g_Settings.ShowWhitespace?
+        Opt.setFlags(Settings.ShowWhitespace?
                 QTextOption::ShowTabsAndSpaces:QTextOption::Flags());
         Text[p]->document()->setDefaultTextOption(Opt);
-        Map[p]->setVisible(g_Settings.ShowOverviewMap);
+        Map[p]->setVisible(Settings.ShowOverviewMap);
     }
     for(p=0;p<UIFDV_MAX_PANES-1;p++)
         Link[p]->update();
@@ -619,32 +662,6 @@ void QTFileDiffView::UpdateStatus(int PaneNum)
 
 /*******************************************************************************
  * NAME:
- *    QTFileDiffView::FindTarget
- *
- * SYNOPSIS:
- *    QTFDTextEdit *QTFileDiffView::FindTarget(void);
- *
- * PARAMETERS:
- *    NONE
- *
- * FUNCTION:
- *    Gets the pane that find / replace works on (the last focused pane).
- *
- * RETURNS:
- *    The text pane.
- *
- * SEE ALSO:
- *
- ******************************************************************************/
-QTFDTextEdit *QTFileDiffView::FindTarget(void)
-{
-    if(LastFocus>=0 && LastFocus<NumPanes)
-        return Text[LastFocus];
-    return Text[NumPanes>1?1:0];
-}
-
-/*******************************************************************************
- * NAME:
  *    QTFileDiffView::ShowFindBar
  *
  * SYNOPSIS:
@@ -675,146 +692,6 @@ void QTFileDiffView::ShowFindBar(bool Replace,const QString &Initial)
     ui->FindBar->show();
     ui->FindText->setFocus();
     ui->FindText->selectAll();
-}
-
-/*******************************************************************************
- * NAME:
- *    QTFileDiffView::DoFind
- *
- * SYNOPSIS:
- *    bool QTFileDiffView::DoFind(bool Backwards);
- *
- * PARAMETERS:
- *    Backwards [I] -- Search backwards
- *
- * FUNCTION:
- *    Finds the next match in the find target pane.
- *
- * RETURNS:
- *    true -- A match was found (and selected)
- *    false -- No match
- *
- * SEE ALSO:
- *
- ******************************************************************************/
-bool QTFileDiffView::DoFind(bool Backwards)
-{
-    QTFDTextEdit *Edit;
-    QTextDocument::FindFlags Flags;
-    QTextCursor Found;
-    QTextCursor Start;
-    QRegularExpression RE;
-    QString Needle;
-
-    Needle=ui->FindText->text();
-    if(Needle.isEmpty())
-        return false;
-    Edit=FindTarget();
-    if(Backwards)
-        Flags|=QTextDocument::FindBackward;
-    if(ui->MatchCase->isChecked())
-        Flags|=QTextDocument::FindCaseSensitively;
-    if(ui->WholeWord->isChecked())
-        Flags|=QTextDocument::FindWholeWords;
-
-    if(ui->RegEx->isChecked())
-    {
-        RE=QRegularExpression(Needle,ui->MatchCase->isChecked()?
-                QRegularExpression::NoPatternOption:
-                QRegularExpression::CaseInsensitiveOption);
-        if(!RE.isValid())
-        {
-            ui->FindStatus->setText("Invalid regular expression");
-            return false;
-        }
-    }
-
-    Start=Edit->textCursor();
-    if(ui->RegEx->isChecked())
-        Found=Edit->document()->find(RE,Start,Flags);
-    else
-        Found=Edit->document()->find(Needle,Start,Flags);
-    if(Found.isNull() && ui->WrapAround->isChecked())
-    {
-        Start=QTextCursor(Edit->document());
-        if(Backwards)
-            Start.movePosition(QTextCursor::End);
-        if(ui->RegEx->isChecked())
-            Found=Edit->document()->find(RE,Start,Flags);
-        else
-            Found=Edit->document()->find(Needle,Start,Flags);
-        if(!Found.isNull())
-            ui->FindStatus->setText("Wrapped");
-    }
-    else
-    {
-        ui->FindStatus->setText("");
-    }
-    if(Found.isNull())
-    {
-        ui->FindStatus->setText("Phrase not found");
-        return false;
-    }
-    Edit->setTextCursor(Found);
-    Edit->ensureCursorVisible();
-    return true;
-}
-
-/*******************************************************************************
- * NAME:
- *    QTFileDiffView::DoReplace
- *
- * SYNOPSIS:
- *    void QTFileDiffView::DoReplace(bool All);
- *
- * PARAMETERS:
- *    All [I] -- Replace every match (otherwise just the selected one)
- *
- * FUNCTION:
- *    Replaces the selected match (and finds the next one), or replaces all
- *    matches.
- *
- * RETURNS:
- *    NONE
- *
- * SEE ALSO:
- *    QTFileDiffView::DoFind()
- ******************************************************************************/
-void QTFileDiffView::DoReplace(bool All)
-{
-    QTFDTextEdit *Edit;
-    QTextCursor Cur;
-    QString With;
-    bool Wrap;
-    int Count;
-
-    Edit=FindTarget();
-    if(Edit->isReadOnly())
-        return;
-    With=ui->ReplaceText->text();
-    if(!All)
-    {
-        Cur=Edit->textCursor();
-        if(Cur.hasSelection())
-            Cur.insertText(With);
-        DoFind(false);
-        return;
-    }
-
-    Wrap=ui->WrapAround->isChecked();
-    ui->WrapAround->setChecked(false);
-    Cur=QTextCursor(Edit->document());
-    Edit->setTextCursor(Cur);
-    Cur.beginEditBlock();
-    Count=0;
-    while(DoFind(false))
-    {
-        Edit->textCursor().insertText(With);
-        Count++;
-    }
-    Cur.endEditBlock();
-    ui->WrapAround->setChecked(Wrap);
-    ui->FindStatus->setText(QString("Replaced %1").arg(Count));
 }
 
 /*******************************************************************************
@@ -876,13 +753,15 @@ t_UITabContent *UIFDV_GetTabContent(t_UIFileDiffView *View)
  * SYNOPSIS:
  *    void UIFDV_SetNumPanes(t_UIFileDiffView *View,int Panes);
  *    void UIFDV_EqualPaneWidths(t_UIFileDiffView *View);
- *    void UIFDV_ApplySettings(t_UIFileDiffView *View);
+ *    void UIFDV_ApplySettings(t_UIFileDiffView *View,
+ *          const struct UIFDVSettings &NewSettings);
  *    void UIFDV_Zoom(t_UIFileDiffView *View,int Delta);
  *    void UIFDV_Redraw(t_UIFileDiffView *View);
  *
  * PARAMETERS:
  *    View [I] -- The view
  *    Panes [I] -- The number of panes
+ *    NewSettings [I] -- How the editors look and work
  *    Delta [I] -- Font size change (0 to reset)
  *
  * FUNCTION:
@@ -904,8 +783,10 @@ void UIFDV_EqualPaneWidths(t_UIFileDiffView *View)
     FDV(View)->EqualPaneWidths();
 }
 
-void UIFDV_ApplySettings(t_UIFileDiffView *View)
+void UIFDV_ApplySettings(t_UIFileDiffView *View,
+        const struct UIFDVSettings &NewSettings)
 {
+    FDV(View)->Settings=NewSettings;
     FDV(View)->ApplySettings();
 }
 
@@ -1414,7 +1295,6 @@ void UIFDV_FocusPane(t_UIFileDiffView *View,int Pane)
 {
     if(!PaneOK(View,Pane))
         return;
-    FDV(View)->LastFocus=Pane;
     FDV(View)->Text[Pane]->setFocus();
 }
 
@@ -1668,22 +1548,28 @@ void UIFDV_ClearMessage(t_UIFileDiffView *View,int MsgID)
  * SYNOPSIS:
  *    void UIFDV_ShowFindBar(t_UIFileDiffView *View,bool Replace,
  *          const std::string &Initial);
- *    void UIFDV_FindNext(t_UIFileDiffView *View,bool Backwards);
+ *    void UIFDV_HideFindBar(t_UIFileDiffView *View);
+ *    bool UIFDV_IsFindBarVisible(t_UIFileDiffView *View);
+ *    void UIFDV_GetFindOptions(t_UIFileDiffView *View,
+ *          struct UIFDVFindOptions &Opts);
+ *    void UIFDV_SetFindStatus(t_UIFileDiffView *View,const char *Text);
  *
  * PARAMETERS:
  *    View [I] -- The view
  *    Replace [I] -- Show the replace controls
- *    Initial [I] -- Text to search for
- *    Backwards [I] -- Search backwards
+ *    Initial [I] -- Text to search for ("" to keep the old text)
+ *    Opts [O] -- What the user has filled in on the find bar
+ *    Text [I] -- The message to show on the find bar
  *
  * FUNCTION:
- *    Find functions.
+ *    Find bar functions.
  *
  * RETURNS:
- *    NONE
+ *    true -- The find bar is being shown (UIFDV_IsFindBarVisible())
+ *    false -- The find bar is hidden
  *
  * SEE ALSO:
- *
+ *    UIFDV_FindText()
  ******************************************************************************/
 void UIFDV_ShowFindBar(t_UIFileDiffView *View,bool Replace,
         const std::string &Initial)
@@ -1691,12 +1577,178 @@ void UIFDV_ShowFindBar(t_UIFileDiffView *View,bool Replace,
     FDV(View)->ShowFindBar(Replace,QString::fromStdString(Initial));
 }
 
-void UIFDV_FindNext(t_UIFileDiffView *View,bool Backwards)
+void UIFDV_HideFindBar(t_UIFileDiffView *View)
 {
-    if(FDV(View)->ui->FindBar->isHidden())
+    FDV(View)->ui->FindBar->hide();
+}
+
+bool UIFDV_IsFindBarVisible(t_UIFileDiffView *View)
+{
+    return !FDV(View)->ui->FindBar->isHidden();
+}
+
+void UIFDV_GetFindOptions(t_UIFileDiffView *View,
+        struct UIFDVFindOptions &Opts)
+{
+    Ui::FileDiffView *ui=FDV(View)->ui;
+
+    Opts.FindText=ui->FindText->text().toStdString();
+    Opts.ReplaceText=ui->ReplaceText->text().toStdString();
+    Opts.MatchCase=ui->MatchCase->isChecked();
+    Opts.WholeWord=ui->WholeWord->isChecked();
+    Opts.RegEx=ui->RegEx->isChecked();
+    Opts.WrapAround=ui->WrapAround->isChecked();
+}
+
+void UIFDV_SetFindStatus(t_UIFileDiffView *View,const char *Text)
+{
+    FDV(View)->ui->FindStatus->setText(QString::fromUtf8(Text));
+}
+
+/*******************************************************************************
+ * NAME:
+ *    UIFDV_FindText
+ *
+ * SYNOPSIS:
+ *    e_UIFDVFindResultType UIFDV_FindText(t_UIFileDiffView *View,int Pane,
+ *          const struct UIFDVFindOptions &Opts,bool Backwards,
+ *          bool Restart);
+ *
+ * PARAMETERS:
+ *    View [I] -- The view
+ *    Pane [I] -- The pane to search
+ *    Opts [I] -- What to search for.  'WrapAround' and 'ReplaceText' are not
+ *                used here.
+ *    Backwards [I] -- Search backwards
+ *    Restart [I] -- Start at the start of the text (the end if going
+ *                   backwards) instead of at the cursor
+ *
+ * FUNCTION:
+ *    Searches the text in a pane and selects the match.
+ *
+ * RETURNS:
+ *    e_UIFDVFindResult_Found -- A match was found and selected
+ *    e_UIFDVFindResult_NotFound -- There was no match
+ *    e_UIFDVFindResult_BadRegEx -- The regular expression isn't valid
+ *
+ * SEE ALSO:
+ *    UIFDV_ReplaceSelection()
+ ******************************************************************************/
+e_UIFDVFindResultType UIFDV_FindText(t_UIFileDiffView *View,int Pane,
+        const struct UIFDVFindOptions &Opts,bool Backwards,bool Restart)
+{
+    QTFDTextEdit *Edit;
+    QTextDocument::FindFlags Flags;
+    QTextCursor Found;
+    QTextCursor Start;
+    QRegularExpression RE;
+    QString Needle;
+
+    if(!PaneOK(View,Pane))
+        return e_UIFDVFindResult_NotFound;
+    Edit=FDV(View)->Text[Pane];
+    Needle=QString::fromStdString(Opts.FindText);
+    if(Backwards)
+        Flags|=QTextDocument::FindBackward;
+    if(Opts.MatchCase)
+        Flags|=QTextDocument::FindCaseSensitively;
+    if(Opts.WholeWord)
+        Flags|=QTextDocument::FindWholeWords;
+
+    Start=Edit->textCursor();
+    if(Restart)
     {
-        FDV(View)->ShowFindBar(false,"");
-        return;
+        Start=QTextCursor(Edit->document());
+        if(Backwards)
+            Start.movePosition(QTextCursor::End);
     }
-    FDV(View)->DoFind(Backwards);
+
+    if(Opts.RegEx)
+    {
+        RE=QRegularExpression(Needle,Opts.MatchCase?
+                QRegularExpression::NoPatternOption:
+                QRegularExpression::CaseInsensitiveOption);
+        if(!RE.isValid())
+            return e_UIFDVFindResult_BadRegEx;
+        Found=Edit->document()->find(RE,Start,Flags);
+    }
+    else
+    {
+        Found=Edit->document()->find(Needle,Start,Flags);
+    }
+    if(Found.isNull())
+        return e_UIFDVFindResult_NotFound;
+
+    Edit->setTextCursor(Found);
+    Edit->ensureCursorVisible();
+    return e_UIFDVFindResult_Found;
+}
+
+/*******************************************************************************
+ * NAME:
+ *    UIFDV_ReplaceSelection
+ *
+ * SYNOPSIS:
+ *    void UIFDV_ReplaceSelection(t_UIFileDiffView *View,int Pane,
+ *          const std::string &Text);
+ *
+ * PARAMETERS:
+ *    View [I] -- The view
+ *    Pane [I] -- The pane
+ *    Text [I] -- The new text
+ *
+ * FUNCTION:
+ *    Replaces the selected text.  If nothing is selected then the text is
+ *    inserted at the cursor.  The cursor is left after the new text.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    UIFDV_FindText()
+ ******************************************************************************/
+void UIFDV_ReplaceSelection(t_UIFileDiffView *View,int Pane,
+        const std::string &Text)
+{
+    QTextCursor Cur;
+
+    if(!PaneOK(View,Pane))
+        return;
+    Cur=FDV(View)->Text[Pane]->textCursor();
+    Cur.insertText(QString::fromStdString(Text));
+}
+
+/*******************************************************************************
+ * NAME:
+ *    UIFDV_MoveCursorForward
+ *
+ * SYNOPSIS:
+ *    bool UIFDV_MoveCursorForward(t_UIFileDiffView *View,int Pane);
+ *
+ * PARAMETERS:
+ *    View [I] -- The view
+ *    Pane [I] -- The pane
+ *
+ * FUNCTION:
+ *    Moves the cursor forward one character (going to the next line at the
+ *    end of a line).
+ *
+ * RETURNS:
+ *    true -- The cursor was moved
+ *    false -- The cursor is already at the end of the text
+ *
+ * SEE ALSO:
+ *    UIFDV_FindText()
+ ******************************************************************************/
+bool UIFDV_MoveCursorForward(t_UIFileDiffView *View,int Pane)
+{
+    QTextCursor Cur;
+
+    if(!PaneOK(View,Pane))
+        return false;
+    Cur=FDV(View)->Text[Pane]->textCursor();
+    if(!Cur.movePosition(QTextCursor::NextCharacter))
+        return false;
+    FDV(View)->Text[Pane]->setTextCursor(Cur);
+    return true;
 }

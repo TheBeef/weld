@@ -23,6 +23,7 @@
 
 /*** HEADER FILES TO INCLUDE  ***/
 #include "App/FileDiff.h"
+#include "App/Dialogs/Dialog_Patch.h"
 #include "App/VCView.h"
 #include "VC/VC.h"
 #include "DirCompare/DirCompare.h"
@@ -32,7 +33,6 @@
 #include "OS/OSFile.h"
 #include "OS/OSProcess.h"
 #include "Settings/Settings.h"
-#include "UI/UIDialogs.h"
 #include "UI/UISystem.h"
 #include <algorithm>
 #include <math.h>
@@ -440,7 +440,7 @@ bool FileDiff::Init(void)
     if(View==NULL)
         return false;
     UIFDV_SetNumPanes(View,NumPanes);
-    UIFDV_ApplySettings(View);
+    ApplyViewSettings();
     CompileTextFilters();
 
     DiskTimer=UIAllocTimer(DiskTimerCallback,(uintptr_t)this);
@@ -1946,6 +1946,100 @@ void FileDiff::DeleteChunk(int Src,const DiffChunk &Chunk)
 
 /*******************************************************************************
  * NAME:
+ *    FileDiff::DoChunkAction
+ *
+ * SYNOPSIS:
+ *    void FileDiff::DoChunkAction(const struct UIFDVEventChunk &Info,
+ *          e_UIChunkActionType Action);
+ *
+ * PARAMETERS:
+ *    Info [I] -- The chunk from the link map ('Action' is not used)
+ *    Action [I] -- What to do with the chunk
+ *
+ * FUNCTION:
+ *    Does an action on a chunk from a link map.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    FileDiff::ChunkClicked()
+ ******************************************************************************/
+void FileDiff::DoChunkAction(const struct UIFDVEventChunk &Info,
+        e_UIChunkActionType Action)
+{
+    DiffChunk Chunk;
+
+    Chunk=DiffChunk(e_ChunkTag_Replace,Info.StartA,Info.EndA,Info.StartB,
+            Info.EndB);
+    switch(Action)
+    {
+        case e_UIChunkAction_Replace:
+            ReplaceChunk(Info.FromPane,Info.ToPane,Chunk);
+        break;
+        case e_UIChunkAction_Delete:
+            DeleteChunk(Info.FromPane,Chunk);
+        break;
+        case e_UIChunkAction_CopyUp:
+            CopyChunk(Info.FromPane,Info.ToPane,Chunk,true);
+        break;
+        case e_UIChunkAction_CopyDown:
+            CopyChunk(Info.FromPane,Info.ToPane,Chunk,false);
+        break;
+        case e_UIChunkActionMAX:
+        default:
+        break;
+    }
+}
+
+/*******************************************************************************
+ * NAME:
+ *    FileDiff::ChunkClicked
+ *
+ * SYNOPSIS:
+ *    void FileDiff::ChunkClicked(const struct UIFDVEventChunkClick &Click);
+ *
+ * PARAMETERS:
+ *    Click [I] -- The link map button that was clicked
+ *
+ * FUNCTION:
+ *    Handles a link map button being clicked.  The keys held down pick what
+ *    happens:
+ *        None -- Replace the other side with this chunk
+ *        Shift -- Delete this chunk
+ *        Ctrl -- Copy above the other side's chunk
+ *        Ctrl+Shift -- Copy below the other side's chunk
+ *    A delete button always deletes.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    FileDiff::DoChunkAction()
+ ******************************************************************************/
+void FileDiff::ChunkClicked(const struct UIFDVEventChunkClick &Click)
+{
+    e_UIChunkActionType Action;
+    bool Shift;
+    bool Ctrl;
+
+    Shift=(Click.Mods&UIFDV_MOD_SHIFT)!=0;
+    Ctrl=(Click.Mods&UIFDV_MOD_CONTROL)!=0;
+    if(Click.IsDelete)
+        Action=e_UIChunkAction_Delete;
+    else if(Ctrl && Shift)
+        Action=e_UIChunkAction_CopyDown;
+    else if(Ctrl)
+        Action=e_UIChunkAction_CopyUp;
+    else if(Shift)
+        Action=e_UIChunkAction_Delete;
+    else
+        Action=e_UIChunkAction_Replace;
+    DoChunkAction(Click.Chunk,Action);
+}
+
+/*******************************************************************************
+ * NAME:
  *    FileDiff::PushChange
  *
  * SYNOPSIS:
@@ -2571,7 +2665,7 @@ void FileDiff::SwapPanes(void)
  ******************************************************************************/
 void FileDiff::FormatAsPatch(void)
 {
-    UIRunPatchDialog(MW->GetUIWindow(),NumPanes,[this](int Side,bool Reverse)
+    RunPatchDialog(MW->GetUIWindow(),NumPanes,[this](int Side,bool Reverse)
     {
         int A;
         int B;
@@ -2723,6 +2817,245 @@ void FileDiff::GoToLine(void)
 
 /*******************************************************************************
  * NAME:
+ *    FileDiff::FindPane
+ *
+ * SYNOPSIS:
+ *    int FileDiff::FindPane(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Gets the pane that find / replace works on (the last focused pane).
+ *
+ * RETURNS:
+ *    The pane.
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+int FileDiff::FindPane(void)
+{
+    if(LastFocusedPane>=0 && LastFocusedPane<NumPanes)
+        return LastFocusedPane;
+    return (NumPanes>1)?1:0;
+}
+
+/*******************************************************************************
+ * NAME:
+ *    FileDiff::HandleFindBar
+ *
+ * SYNOPSIS:
+ *    void FileDiff::HandleFindBar(e_UIFDVFindBarType What);
+ *
+ * PARAMETERS:
+ *    What [I] -- What the user did on the find bar
+ *
+ * FUNCTION:
+ *    Handles the user using the find bar.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    FileDiff::DoFind(), FileDiff::DoReplace()
+ ******************************************************************************/
+void FileDiff::HandleFindBar(e_UIFDVFindBarType What)
+{
+    struct UIFDVFindOptions Opts;
+
+    UIFDV_GetFindOptions(View,Opts);
+    switch(What)
+    {
+        case e_UIFDVFindBar_Next:
+            DoFind(Opts,false);
+        break;
+        case e_UIFDVFindBar_Previous:
+            DoFind(Opts,true);
+        break;
+        case e_UIFDVFindBar_Replace:
+            DoReplace(Opts);
+        break;
+        case e_UIFDVFindBar_ReplaceAll:
+            DoReplaceAll(Opts);
+        break;
+        case e_UIFDVFindBar_Close:
+            UIFDV_HideFindBar(View);
+        break;
+        case e_UIFDVFindBar_Escape:
+            UIFDV_HideFindBar(View);
+            UIFDV_FocusPane(View,FindPane());
+        break;
+        case e_UIFDVFindBarMAX:
+        default:
+        break;
+    }
+}
+
+/*******************************************************************************
+ * NAME:
+ *    FileDiff::FindNext
+ *
+ * SYNOPSIS:
+ *    void FileDiff::FindNext(bool Backwards);
+ *
+ * PARAMETERS:
+ *    Backwards [I] -- Search backwards
+ *
+ * FUNCTION:
+ *    Handles the find next / previous commands.  If the find bar is hidden it
+ *    is shown (so the user can fill it in).
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    FileDiff::DoFind()
+ ******************************************************************************/
+void FileDiff::FindNext(bool Backwards)
+{
+    struct UIFDVFindOptions Opts;
+
+    if(!UIFDV_IsFindBarVisible(View))
+    {
+        UIFDV_ShowFindBar(View,false,"");
+        return;
+    }
+    UIFDV_GetFindOptions(View,Opts);
+    DoFind(Opts,Backwards);
+}
+
+/*******************************************************************************
+ * NAME:
+ *    FileDiff::DoFind
+ *
+ * SYNOPSIS:
+ *    bool FileDiff::DoFind(const struct UIFDVFindOptions &Opts,
+ *          bool Backwards);
+ *
+ * PARAMETERS:
+ *    Opts [I] -- What to find
+ *    Backwards [I] -- Search backwards
+ *
+ * FUNCTION:
+ *    Finds the next match in the find pane and shows how it went on the find
+ *    bar.
+ *
+ * RETURNS:
+ *    true -- A match was found (and selected)
+ *    false -- No match
+ *
+ * SEE ALSO:
+ *    FileDiff::DoReplace()
+ ******************************************************************************/
+bool FileDiff::DoFind(const struct UIFDVFindOptions &Opts,bool Backwards)
+{
+    e_UIFDVFindResultType Result;
+    const char *Status;
+    int Pane;
+
+    if(Opts.FindText.empty())
+        return false;
+
+    Pane=FindPane();
+    Status="";
+    Result=UIFDV_FindText(View,Pane,Opts,Backwards,false);
+    if(Result==e_UIFDVFindResult_NotFound && Opts.WrapAround)
+    {
+        Status="Wrapped";
+        Result=UIFDV_FindText(View,Pane,Opts,Backwards,true);
+    }
+    if(Result==e_UIFDVFindResult_BadRegEx)
+        Status="Invalid regular expression";
+    else if(Result!=e_UIFDVFindResult_Found)
+        Status="Phrase not found";
+    UIFDV_SetFindStatus(View,Status);
+
+    return Result==e_UIFDVFindResult_Found;
+}
+
+/*******************************************************************************
+ * NAME:
+ *    FileDiff::DoReplace
+ *
+ * SYNOPSIS:
+ *    void FileDiff::DoReplace(const struct UIFDVFindOptions &Opts);
+ *    void FileDiff::DoReplaceAll(const struct UIFDVFindOptions &Opts);
+ *
+ * PARAMETERS:
+ *    Opts [I] -- What to find and what to replace it with
+ *
+ * FUNCTION:
+ *    DoReplace() replaces the selected match and finds the next one.
+ *    DoReplaceAll() replaces all the matches (as one undo step).
+ *
+ *    A regular expression can match nothing (for example "^", "$" or "z*").
+ *    DoReplaceAll() inserts the new text at these matches, except for ones
+ *    right after the last replacement (so ".*" only replaces a line once).
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    FileDiff::DoFind()
+ ******************************************************************************/
+void FileDiff::DoReplace(const struct UIFDVFindOptions &Opts)
+{
+    int Pane;
+
+    Pane=FindPane();
+    if(UIFDV_GetPaneReadOnly(View,Pane))
+        return;
+    if(!UIFDV_GetSelectedText(View,Pane).empty())
+        UIFDV_ReplaceSelection(View,Pane,Opts.ReplaceText);
+    DoFind(Opts,false);
+}
+
+void FileDiff::DoReplaceAll(const struct UIFDVFindOptions &Opts)
+{
+    struct UIFDVFindOptions AllOpts;
+    std::string Status;
+    int Pane;
+    int Count;
+    int LastLine;           // Where the last replacement ended
+    int LastColumn;
+
+    Pane=FindPane();
+    if(UIFDV_GetPaneReadOnly(View,Pane))
+        return;
+
+    /* Go from the start to the end once */
+    AllOpts=Opts;
+    AllOpts.WrapAround=false;
+    UIFDV_SetCursorLine(View,Pane,0);
+    UIFDV_BeginUserAction(View,Pane);
+    Count=0;
+    LastLine=-1;
+    LastColumn=-1;
+    while(DoFind(AllOpts,false))
+    {
+        if(UIFDV_GetSelectedText(View,Pane).empty() &&
+                UIFDV_GetCursorLine(View,Pane)==LastLine &&
+                UIFDV_GetCursorColumn(View,Pane)==LastColumn)
+        {
+            /* We would find this empty match forever, so step over it */
+            if(!UIFDV_MoveCursorForward(View,Pane))
+                break;
+            continue;
+        }
+        UIFDV_ReplaceSelection(View,Pane,AllOpts.ReplaceText);
+        LastLine=UIFDV_GetCursorLine(View,Pane);
+        LastColumn=UIFDV_GetCursorColumn(View,Pane);
+        Count++;
+    }
+    UIFDV_EndUserAction(View,Pane);
+
+    Status="Replaced "+std::to_string(Count);
+    UIFDV_SetFindStatus(View,Status.c_str());
+}
+
+/*******************************************************************************
+ * NAME:
  *    FileDiff::HandleCmd
  *
  * SYNOPSIS:
@@ -2795,10 +3128,10 @@ void FileDiff::HandleCmd(e_CmdType Cmd)
                     UIFDV_GetSelectedText(View,Pane):"");
         break;
         case e_Cmd_FindNext:
-            UIFDV_FindNext(View,false);
+            FindNext(false);
         break;
         case e_Cmd_FindPrevious:
-            UIFDV_FindNext(View,true);
+            FindNext(true);
         break;
         case e_Cmd_GoToLine:
             GoToLine();
@@ -2905,6 +3238,42 @@ void FileDiff::HandleCmd(e_CmdType Cmd)
 
 /*******************************************************************************
  * NAME:
+ *    FileDiff::ApplyViewSettings
+ *
+ * SYNOPSIS:
+ *    void FileDiff::ApplyViewSettings(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Gives the view the settings for how the editors look and work.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    FileDiff::SettingsChanged()
+ ******************************************************************************/
+void FileDiff::ApplyViewSettings(void)
+{
+    struct UIFDVSettings ViewSettings;
+
+    ViewSettings.UseSystemFont=g_Settings.UseSystemFont;
+    SplitFontSetting(g_Settings.CustomFont,ViewSettings.FontFamily,
+            ViewSettings.FontSize);
+    ViewSettings.IndentWidth=g_Settings.IndentWidth;
+    ViewSettings.InsertSpaces=g_Settings.InsertSpacesInsteadOfTabs;
+    ViewSettings.ShowLineNumbers=g_Settings.ShowLineNumbers;
+    ViewSettings.ShowWhitespace=g_Settings.ShowWhitespace;
+    ViewSettings.HighlightCurrentLine=g_Settings.HighlightCurrentLine;
+    ViewSettings.WrapLines=g_Settings.WrapLines;
+    ViewSettings.ShowOverviewMap=g_Settings.ShowOverviewMap;
+    UIFDV_ApplySettings(View,ViewSettings);
+}
+
+/*******************************************************************************
+ * NAME:
  *    FileDiff::SettingsChanged
  *
  * SYNOPSIS:
@@ -2927,7 +3296,7 @@ void FileDiff::HandleCmd(e_CmdType Cmd)
 void FileDiff::SettingsChanged(unsigned int What)
 {
     if(What&SETTINGS_CHANGED_DISPLAY)
-        UIFDV_ApplySettings(View);
+        ApplyViewSettings();
 
     if(What&(SETTINGS_CHANGED_FILE_COMPARE|SETTINGS_CHANGED_TEXT_FILTERS))
     {
@@ -3282,7 +3651,6 @@ void FileDiff::Activated(void)
  ******************************************************************************/
 bool FileDiff::HandleEvent(const struct UIFDVEvent *Event)
 {
-    DiffChunk Chunk;
     std::string Path;
     int Pane;
 
@@ -3307,30 +3675,10 @@ bool FileDiff::HandleEvent(const struct UIFDVEvent *Event)
                 SyncScroll(Pane);
         break;
         case e_UIFDVEvent_ChunkAction:
-            Chunk=DiffChunk(e_ChunkTag_Replace,Event->Info.Chunk.StartA,
-                    Event->Info.Chunk.EndA,Event->Info.Chunk.StartB,
-                    Event->Info.Chunk.EndB);
-            switch(Event->Info.Chunk.Action)
-            {
-                case e_UIChunkAction_Replace:
-                    ReplaceChunk(Event->Info.Chunk.FromPane,
-                            Event->Info.Chunk.ToPane,Chunk);
-                break;
-                case e_UIChunkAction_Delete:
-                    DeleteChunk(Event->Info.Chunk.FromPane,Chunk);
-                break;
-                case e_UIChunkAction_CopyUp:
-                    CopyChunk(Event->Info.Chunk.FromPane,
-                            Event->Info.Chunk.ToPane,Chunk,true);
-                break;
-                case e_UIChunkAction_CopyDown:
-                    CopyChunk(Event->Info.Chunk.FromPane,
-                            Event->Info.Chunk.ToPane,Chunk,false);
-                break;
-                case e_UIChunkActionMAX:
-                default:
-                break;
-            }
+            DoChunkAction(Event->Info.Chunk,Event->Info.Chunk.Action);
+        break;
+        case e_UIFDVEvent_ChunkClicked:
+            ChunkClicked(Event->Info.ChunkClick);
         break;
         case e_UIFDVEvent_SaveClicked:
             SavePane(Pane,false);
@@ -3386,6 +3734,12 @@ bool FileDiff::HandleEvent(const struct UIFDVEvent *Event)
         break;
         case e_UIFDVEvent_LinkMapWheel:
             NextDiff(Event->Info.Direction);
+        break;
+        case e_UIFDVEvent_LinkMapDblClick:
+            UIFDV_EqualPaneWidths(View);
+        break;
+        case e_UIFDVEvent_FindBar:
+            HandleFindBar(Event->Info.FindBar);
         break;
         case e_UIFDVEvent_Command:
             HandleCmd(Event->Info.Cmd);

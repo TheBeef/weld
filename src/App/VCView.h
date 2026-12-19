@@ -64,13 +64,14 @@ class VCView : public Doc
         {
             VCEntry Entry;
             bool Placeholder;
+            t_UIVCVRow *Row;
         };
 
         t_UIVCView *View;
         VCBase *VC;
         std::string Location;
         std::vector<std::string> VCNames;
-        std::vector<VCNode *> Nodes;
+        std::vector<VCNode *> Nodes;    // In the order the rows are shown
         std::vector<std::string> TempFiles;
 
         void ClearNodes(void);
@@ -85,6 +86,8 @@ class VCView : public Doc
         void DoAction(e_VCActionType Action);
         void DoCommit(void);
         void UseVC(const std::string &Name);
+        void MoveToChange(int Direction);
+        void BrowseForLocation(void);
 };
 
 /***  GLOBAL VARIABLE DEFINITIONS      ***/

@@ -42,6 +42,10 @@
 /***  DEFINES                          ***/
 #define UIFDV_MAX_PANES             3
 
+/* Keys that were held down when the mouse was clicked */
+#define UIFDV_MOD_SHIFT             0x0001
+#define UIFDV_MOD_CONTROL           0x0002
+
 /***  MACROS                           ***/
 
 /***  TYPE DEFINITIONS                 ***/
@@ -67,6 +71,21 @@ typedef enum
     e_UIChunkAction_CopyDown,       // Insert below the other side's chunk
     e_UIChunkActionMAX
 } e_UIChunkActionType;
+
+/* How the editors look and work */
+struct UIFDVSettings
+{
+    bool UseSystemFont;         // Use the system's fixed width font
+    std::string FontFamily;     // The font if not using the system font
+    int FontSize;               // 0 for the default size
+    int IndentWidth;
+    bool InsertSpaces;          // Insert spaces when tab is pressed
+    bool ShowLineNumbers;
+    bool ShowWhitespace;
+    bool HighlightCurrentLine;
+    bool WrapLines;
+    bool ShowOverviewMap;
+};
 
 /* A block of lines to highlight in a pane */
 struct UIFDVLineHighlight
@@ -96,18 +115,52 @@ struct UIFDVLink
     bool Current;
 };
 
+/* What the user did on the find bar */
+typedef enum
+{
+    e_UIFDVFindBar_Next=0,          // Find next (or enter was pressed)
+    e_UIFDVFindBar_Previous,
+    e_UIFDVFindBar_Replace,
+    e_UIFDVFindBar_ReplaceAll,
+    e_UIFDVFindBar_Close,           // The close button
+    e_UIFDVFindBar_Escape,          // The escape key
+    e_UIFDVFindBarMAX
+} e_UIFDVFindBarType;
+
+/* What is filled in on the find bar */
+struct UIFDVFindOptions
+{
+    std::string FindText;
+    std::string ReplaceText;
+    bool MatchCase;
+    bool WholeWord;
+    bool RegEx;
+    bool WrapAround;
+};
+
+typedef enum
+{
+    e_UIFDVFindResult_Found=0,
+    e_UIFDVFindResult_NotFound,
+    e_UIFDVFindResult_BadRegEx,     // The regular expression isn't valid
+    e_UIFDVFindResultMAX
+} e_UIFDVFindResultType;
+
 typedef enum
 {
     e_UIFDVEvent_TextChanged=0,     // Text in a pane was edited
     e_UIFDVEvent_CursorMoved,       // The cursor moved in a pane
     e_UIFDVEvent_FocusChanged,      // A pane got the keyboard focus
     e_UIFDVEvent_Scrolled,          // A pane was scrolled vertically
-    e_UIFDVEvent_ChunkAction,       // A link map button was clicked
+    e_UIFDVEvent_ChunkClicked,      // A link map button was clicked
+    e_UIFDVEvent_ChunkAction,       // Picked from a link map button's menu
     e_UIFDVEvent_SaveClicked,       // A pane's save button was clicked
     e_UIFDVEvent_OpenClicked,       // A pane's open button was clicked
     e_UIFDVEvent_ModifiedChanged,   // A pane's modified flag changed
     e_UIFDVEvent_MessageButton,     // A button on the message bar
     e_UIFDVEvent_LinkMapWheel,      // The mouse wheel was used on a link map
+    e_UIFDVEvent_LinkMapDblClick,   // A link map was double clicked
+    e_UIFDVEvent_FindBar,           // Something on the find bar was used
     e_UIFDVEvent_FileDropped,       // A file was dropped on a pane
     e_UIFDVEvent_Command,           // A command from a context menu
     e_UIFDVEventMAX
@@ -131,6 +184,13 @@ struct UIFDVEventChunk
     e_UIChunkActionType Action;
 };
 
+struct UIFDVEventChunkClick
+{
+    struct UIFDVEventChunk Chunk;   // 'Action' is not filled in
+    bool IsDelete;          // It's a delete button (it can only delete)
+    unsigned int Mods;      // UIFDV_MOD_xxx bits
+};
+
 struct UIFDVEventMsg
 {
     int MsgID;
@@ -141,7 +201,9 @@ union UIFDVEventData
 {
     struct UIFDVEventText Text;
     struct UIFDVEventChunk Chunk;
+    struct UIFDVEventChunkClick ChunkClick;
     struct UIFDVEventMsg Msg;
+    e_UIFDVFindBarType FindBar;
     bool Modified;
     int Direction;          // -1 = up, 1 = down
     const char *Path;
@@ -167,7 +229,8 @@ void UIFDV_Free(t_UIFileDiffView *View);
 t_UITabContent *UIFDV_GetTabContent(t_UIFileDiffView *View);
 void UIFDV_SetNumPanes(t_UIFileDiffView *View,int Panes);
 void UIFDV_EqualPaneWidths(t_UIFileDiffView *View);
-void UIFDV_ApplySettings(t_UIFileDiffView *View);
+void UIFDV_ApplySettings(t_UIFileDiffView *View,
+        const struct UIFDVSettings &NewSettings);
 void UIFDV_Zoom(t_UIFileDiffView *View,int Delta);
 
 /* Pane decorations */
@@ -231,7 +294,16 @@ void UIFDV_ClearMessage(t_UIFileDiffView *View,int MsgID);
 /* Find */
 void UIFDV_ShowFindBar(t_UIFileDiffView *View,bool Replace,
         const std::string &Initial);
-void UIFDV_FindNext(t_UIFileDiffView *View,bool Backwards);
+void UIFDV_HideFindBar(t_UIFileDiffView *View);
+bool UIFDV_IsFindBarVisible(t_UIFileDiffView *View);
+void UIFDV_GetFindOptions(t_UIFileDiffView *View,
+        struct UIFDVFindOptions &Opts);
+void UIFDV_SetFindStatus(t_UIFileDiffView *View,const char *Text);
+e_UIFDVFindResultType UIFDV_FindText(t_UIFileDiffView *View,int Pane,
+        const struct UIFDVFindOptions &Opts,bool Backwards,bool Restart);
+void UIFDV_ReplaceSelection(t_UIFileDiffView *View,int Pane,
+        const std::string &Text);
+bool UIFDV_MoveCursorForward(t_UIFileDiffView *View,int Pane);
 
 /* Provided by the program (not the UI) */
 bool FDV_Event(const struct UIFDVEvent *Event);

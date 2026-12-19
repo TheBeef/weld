@@ -23,11 +23,11 @@
 
 /*** HEADER FILES TO INCLUDE  ***/
 #include "App/VCView.h"
+#include "App/Dialogs/Dialog_Commit.h"
 #include "App/FileDiff.h"
 #include "DirCompare/DirCompare.h"
 #include "OS/OSFile.h"
 #include "Settings/Settings.h"
-#include "UI/UIDialogs.h"
 #include "UI/UISystem.h"
 #include <algorithm>
 #include <filesystem>
@@ -427,6 +427,7 @@ t_UIVCVRow *VCView::AddNodeRow(t_UIVCVRow *Parent,const VCEntry &Entry,
     Nodes.push_back(Node);
 
     Row=UIVCV_AddRow(View,Parent,(uintptr_t)Node);
+    Node->Row=Row;
     Info.Name=Entry.Name;
     Info.State=Entry.State;
     Info.IsDir=Entry.IsDir;
@@ -871,7 +872,7 @@ void VCView::DoCommit(void)
     Req.History=m_CommitHistory;
     Req.ShowMargin=g_Settings.VCShowCommitMargin;
     Req.Margin=g_Settings.VCCommitMargin;
-    if(!UIRunCommitDialog(MW->GetUIWindow(),Req))
+    if(!RunCommitDialog(MW->GetUIWindow(),Req))
         return;
     m_CommitHistory.insert(m_CommitHistory.begin(),Req.Message);
     if(m_CommitHistory.size()>MAX_COMMIT_HISTORY)
@@ -948,6 +949,74 @@ void VCView::DoAction(e_VCActionType Action)
 
 /*******************************************************************************
  * NAME:
+ *    VCView::MoveToChange
+ *
+ * SYNOPSIS:
+ *    void VCView::MoveToChange(int Direction);
+ *
+ * PARAMETERS:
+ *    Direction [I] -- 1 = next change, -1 = previous change
+ *
+ * FUNCTION:
+ *    Selects the next / previous file that has a version control change.
+ *    Beeps if there are no more.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+void VCView::MoveToChange(int Direction)
+{
+    VCNode *Current;
+    int i;
+
+    /* If there isn't a current row then start before the first row */
+    Current=(VCNode *)UIVCV_GetCurrentRow(View);
+    i=std::find(Nodes.begin(),Nodes.end(),Current)-Nodes.begin();
+    if(i==(int)Nodes.size())
+        i=-1;
+    for(i+=Direction;i>=0 && i<(int)Nodes.size();i+=Direction)
+    {
+        if(Nodes[i]->Entry.State<e_FileState_New)
+            continue;
+        UIVCV_GoToRow(View,Nodes[i]->Row);
+        return;
+    }
+    UIBeep();
+}
+
+/*******************************************************************************
+ * NAME:
+ *    VCView::BrowseForLocation
+ *
+ * SYNOPSIS:
+ *    void VCView::BrowseForLocation(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Asks the user for a new folder and shows it.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    VCView::SetLocation()
+ ******************************************************************************/
+void VCView::BrowseForLocation(void)
+{
+    std::string Path;
+
+    Path=Location;
+    if(UIOpenDirReq("Select Folder",Path))
+        SetLocation(Path);
+}
+
+/*******************************************************************************
+ * NAME:
  *    VCView::HandleCmd
  *
  * SYNOPSIS:
@@ -1005,10 +1074,10 @@ void VCView::HandleCmd(e_CmdType Cmd)
             Refresh();
         break;
         case e_Cmd_PrevChange:
-            UIVCV_MoveToChange(View,-1);
+            MoveToChange(-1);
         break;
         case e_Cmd_NextChange:
-            UIVCV_MoveToChange(View,1);
+            MoveToChange(1);
         break;
         case e_Cmd_OpenExternal:
             Sel=SelectedNodes();
@@ -1243,8 +1312,8 @@ bool VCView::HandleEvent(const struct UIVCVEvent *Event)
         case e_UIVCVEvent_SelectionChanged:
             CmdStatesChanged();
         break;
-        case e_UIVCVEvent_LocationChanged:
-            SetLocation(Event->Info.Text);
+        case e_UIVCVEvent_BrowseClicked:
+            BrowseForLocation();
         break;
         case e_UIVCVEvent_VCChanged:
             UseVC(Event->Info.Text);

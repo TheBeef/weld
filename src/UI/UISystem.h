@@ -26,6 +26,7 @@
 #define __UISYSTEM_H_
 
 /***  HEADER FILES TO INCLUDE          ***/
+#include <stddef.h>
 #include <stdint.h>
 #include <string>
 #include <vector>
@@ -72,7 +73,8 @@ bool UIAskInt(const char *Title,const char *Label,int Min,int Max,
         int &Value);
 
 bool UIOpenFileReq(const char *Title,std::string &Path);
-bool UISaveFileReq(const char *Title,std::string &Path);
+bool UISaveFileReq(const char *Title,std::string &Path,
+        const char *Filters=NULL);
 bool UIOpenDirReq(const char *Title,std::string &Path);
 
 t_UITimer *UIAllocTimer(t_UITimerCallback Callback,uintptr_t UserData);
@@ -83,6 +85,7 @@ void UITimerStop(t_UITimer *Timer);
 void UICopyToClipboard(const std::string &Text);
 bool UIOpenExternal(const std::string &Path);
 void UIBeep(void);
+bool UITextContains(const std::string &Text,const std::string &Find);
 void UIQuitApplication(void);
 std::string UIGetVersionString(void);
 

@@ -68,7 +68,7 @@ typedef enum
 {
     e_UIVCVEvent_RowActivated=0,
     e_UIVCVEvent_SelectionChanged,
-    e_UIVCVEvent_LocationChanged,   // The user picked a new folder
+    e_UIVCVEvent_BrowseClicked,     // The browse button was clicked
     e_UIVCVEvent_VCChanged,         // The user picked a different VC
     e_UIVCVEvent_MessageButton,
     e_UIVCVEvent_Command,           // A command from a context menu
@@ -119,9 +119,9 @@ void UIVCV_SetRow(t_UIVCView *View,t_UIVCVRow *Row,
 void UIVCV_ClearRows(t_UIVCView *View);
 void UIVCV_ExpandRow(t_UIVCView *View,t_UIVCVRow *Row,bool Expand);
 void UIVCV_SetCurrentRow(t_UIVCView *View,t_UIVCVRow *Row);
+void UIVCV_GoToRow(t_UIVCView *View,t_UIVCVRow *Row);
 std::vector<uintptr_t> UIVCV_GetSelectedRows(t_UIVCView *View);
 uintptr_t UIVCV_GetCurrentRow(t_UIVCView *View);
-void UIVCV_MoveToChange(t_UIVCView *View,int Direction);
 
 void UIVCV_ShowMessage(t_UIVCView *View,const struct UIMessage &Msg);
 void UIVCV_ClearMessage(t_UIVCView *View,int MsgID);

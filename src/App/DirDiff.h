@@ -83,6 +83,7 @@ class DirDiff : public Doc
         void FinishScan(void);
         void SyncNode(DirNode *Node);
         void SyncRowCells(DirNode *Node);
+        void GetCell(DirNode *Node,int Pane,struct UIDDVCell &Cell);
         void ForgetUIRows(DirNode *Node);
         void RemoveUIRow(DirNode *Node);
         bool NodeExists(DirNode *Node,DirNode *Find);
@@ -94,6 +95,10 @@ class DirDiff : public Doc
         void MarkSelected(void);
         void CompareMarked(void);
         void OpenExternal(void);
+        void ListShownNodes(DirNode *Node,std::vector<DirNode *> &List);
+        void MoveToChange(int Direction);
+        void FindName(void);
+        void BrowseForFolder(int Pane);
         DirNode *FindNode(DirNode *Node,const std::string &Path);
 };
 

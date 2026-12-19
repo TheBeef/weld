@@ -114,6 +114,7 @@ bool LoadSettings(void);
 bool SaveSettings(void);
 unsigned int SettingsDifferences(const struct Settings &Old,
         const struct Settings &New);
+void SplitFontSetting(const std::string &Font,std::string &Family,int &Size);
 std::string SettingsEscape(const std::string &Str);
 std::string SettingsUnescape(const std::string &Str);
 

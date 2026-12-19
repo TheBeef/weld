@@ -46,6 +46,7 @@ struct UITimer
 
 /*** FUNCTION PROTOTYPES      ***/
 static QWidget *ParentWidget(void);
+static QString ConvertFilters(const char *Filters);
 
 /*** VARIABLE DEFINITIONS     ***/
 
@@ -234,16 +235,58 @@ bool UIAskInt(const char *Title,const char *Label,int Min,int Max,int &Value)
 
 /*******************************************************************************
  * NAME:
+ *    ConvertFilters
+ *
+ * SYNOPSIS:
+ *    static QString ConvertFilters(const char *Filters);
+ *
+ * PARAMETERS:
+ *    Filters [I] -- The filters in our format (see UISaveFileReq()).  NULL for
+ *                   none.
+ *
+ * FUNCTION:
+ *    Converts a list of file filters into the format Qt uses.
+ *
+ * RETURNS:
+ *    The Qt filters.
+ *
+ * SEE ALSO:
+ *    UISaveFileReq()
+ ******************************************************************************/
+static QString ConvertFilters(const char *Filters)
+{
+    QStringList Lines;
+    QStringList Ret;
+    int r;
+
+    if(Filters==NULL)
+        return "";
+    Lines=QString::fromUtf8(Filters).split('\n',Qt::SkipEmptyParts);
+    for(r=0;r<Lines.size();r++)
+    {
+        Ret.append(Lines[r].section('|',0,0)+" ("+
+                Lines[r].section('|',1).replace(';',' ')+")");
+    }
+    return Ret.join(";;");
+}
+
+/*******************************************************************************
+ * NAME:
  *    UIOpenFileReq
  *
  * SYNOPSIS:
  *    bool UIOpenFileReq(const char *Title,std::string &Path);
- *    bool UISaveFileReq(const char *Title,std::string &Path);
+ *    bool UISaveFileReq(const char *Title,std::string &Path,
+ *          const char *Filters);
  *    bool UIOpenDirReq(const char *Title,std::string &Path);
  *
  * PARAMETERS:
  *    Title [I] -- The dialog title
  *    Path [I/O] -- The starting / picked path
+ *    Filters [I] -- The types of files to show (NULL for all files).  This
+ *                   is a list of DisplayName|Pattern\n.  For example:
+ *                       Patch files|*.patch;*.diff\n
+ *                       All files|*\n
  *
  * FUNCTION:
  *    File requesters.
@@ -267,12 +310,12 @@ bool UIOpenFileReq(const char *Title,std::string &Path)
     return true;
 }
 
-bool UISaveFileReq(const char *Title,std::string &Path)
+bool UISaveFileReq(const char *Title,std::string &Path,const char *Filters)
 {
     QString Res;
 
     Res=QFileDialog::getSaveFileName(ParentWidget(),QString::fromUtf8(Title),
-            QString::fromStdString(Path));
+            QString::fromStdString(Path),ConvertFilters(Filters));
     if(Res.isEmpty())
         return false;
     Path=Res.toStdString();
@@ -403,6 +446,33 @@ bool UIOpenExternal(const std::string &Path)
     if(Str.contains("://"))
         return QDesktopServices::openUrl(QUrl(Str));
     return QDesktopServices::openUrl(QUrl::fromLocalFile(Str));
+}
+
+/*******************************************************************************
+ * NAME:
+ *    UITextContains
+ *
+ * SYNOPSIS:
+ *    bool UITextContains(const std::string &Text,const std::string &Find);
+ *
+ * PARAMETERS:
+ *    Text [I] -- The text to look in
+ *    Find [I] -- The text to look for
+ *
+ * FUNCTION:
+ *    Checks if some text contains other text, ignoring case.
+ *
+ * RETURNS:
+ *    true -- It does
+ *    false -- It does not
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+bool UITextContains(const std::string &Text,const std::string &Find)
+{
+    return QString::fromStdString(Text).contains(
+            QString::fromStdString(Find),Qt::CaseInsensitive);
 }
 
 /*******************************************************************************

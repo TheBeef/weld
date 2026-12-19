@@ -608,6 +608,49 @@ static void AddFilter(std::vector<FilterDef> &List,const char *Label,
 
 /*******************************************************************************
  * NAME:
+ *    SplitFontSetting
+ *
+ * SYNOPSIS:
+ *    void SplitFontSetting(const std::string &Font,std::string &Family,
+ *          int &Size);
+ *
+ * PARAMETERS:
+ *    Font [I] -- The font setting ("Family, Size")
+ *    Family [O] -- The name of the font
+ *    Size [O] -- The size of the font (0 if it's missing)
+ *
+ * FUNCTION:
+ *    Splits the custom font setting into its parts.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+void SplitFontSetting(const std::string &Font,std::string &Family,int &Size)
+{
+    size_t Comma;
+    size_t Start;
+
+    Size=0;
+    Comma=Font.find(',');
+    Family=Font.substr(0,Comma);
+    if(Comma!=std::string::npos)
+        Size=atoi(Font.c_str()+Comma+1);
+    if(Size<0)
+        Size=0;
+
+    /* Remove any spaces around the name */
+    Start=Family.find_first_not_of(' ');
+    if(Start==std::string::npos)
+        Family="";
+    else
+        Family=Family.substr(Start,Family.find_last_not_of(' ')-Start+1);
+}
+
+/*******************************************************************************
+ * NAME:
  *    SettingsDifferences
  *
  * SYNOPSIS:

@@ -23,6 +23,8 @@
 
 /*** HEADER FILES TO INCLUDE  ***/
 #include "App/MainWindow.h"
+#include "App/Dialogs/Dialog_NewDiff.h"
+#include "App/Dialogs/Dialog_Prefs.h"
 #include "App/DirDiff.h"
 #include "App/FileDiff.h"
 #include "App/VCView.h"
@@ -477,7 +479,7 @@ void MainWindow::NewComparison(void)
     }
     Req.LastVCDir=g_Session.NewDiffVCDir;
 
-    Accepted=UIRunNewDiffDialog(UIWin,Req);
+    Accepted=RunNewDiffDialog(UIWin,Req);
 
     /* Remember where the "..." buttons were last used (even if the user
        cancelled) */
@@ -762,7 +764,7 @@ void MainWindow::DoPreferences(void)
     unsigned int What;
 
     NewSettings=g_Settings;
-    if(!UIRunPrefsDialog(UIWin,NewSettings))
+    if(!RunPrefsDialog(UIWin,NewSettings))
         return;
     What=SettingsDifferences(g_Settings,NewSettings);
     g_Settings=NewSettings;

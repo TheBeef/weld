@@ -58,8 +58,8 @@ class QTFDLinkMap : public QSplitterHandle
         QSize sizeHint() const override;
 
     signals:
-        void ChunkAction(int FromPane,int ToPane,int StartA,int EndA,
-                int StartB,int EndB,int Action);
+        void ChunkClicked(const struct UIFDVEventChunkClick &Click);
+        void ChunkAction(const struct UIFDVEventChunk &Chunk);
         void Wheel(int Direction);
         void DoubleClicked(void);
 
@@ -88,7 +88,9 @@ class QTFDLinkMap : public QSplitterHandle
         bool PressedOnArrow;    // The current press is on an arrow (no drag)
 
         double EditorOffset(QTFDTextEdit *Edit);
-        void SendAction(const struct ArrowHit &Hit,int Action);
+        struct UIFDVEventChunk HitChunk(const struct ArrowHit &Hit);
+        void SendAction(const struct ArrowHit &Hit,
+                e_UIChunkActionType Action);
         int ArrowAt(const QPointF &Pos);
 };
 

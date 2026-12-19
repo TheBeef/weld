@@ -35,6 +35,10 @@ RCC_DIR = build/rcc
 #### Program (no GUI framework code) ####
 HEADERS += \
     ../src/App/App.h \
+    ../src/App/Dialogs/Dialog_Commit.h \
+    ../src/App/Dialogs/Dialog_NewDiff.h \
+    ../src/App/Dialogs/Dialog_Patch.h \
+    ../src/App/Dialogs/Dialog_Prefs.h \
     ../src/App/Doc.h \
     ../src/App/DirDiff.h \
     ../src/App/FileDiff.h \
@@ -57,6 +61,10 @@ HEADERS += \
 
 SOURCES += \
     ../src/App/App.cpp \
+    ../src/App/Dialogs/Dialog_Commit.cpp \
+    ../src/App/Dialogs/Dialog_NewDiff.cpp \
+    ../src/App/Dialogs/Dialog_Patch.cpp \
+    ../src/App/Dialogs/Dialog_Prefs.cpp \
     ../src/App/Doc.cpp \
     ../src/App/DirDiff.cpp \
     ../src/App/FileDiff.cpp \
@@ -105,17 +113,24 @@ win32 {
 #### GUI API (framework independent headers) ####
 HEADERS += \
     ../src/UI/UICommands.h \
+    ../src/UI/UICommitDialog.h \
+    ../src/UI/UIControl.h \
     ../src/UI/UIDialogs.h \
     ../src/UI/UIDirDiffView.h \
     ../src/UI/UIFileDiffView.h \
     ../src/UI/UIMainWindow.h \
     ../src/UI/UIMessageBar.h \
+    ../src/UI/UINewDiffDialog.h \
+    ../src/UI/UIPatchDialog.h \
+    ../src/UI/UIPrefsDialog.h \
     ../src/UI/UISystem.h \
     ../src/UI/UIVCView.h
 
 #### Qt GUI ####
 HEADERS += \
     ../src/UI/QT/QT_Colors.h \
+    ../src/UI/QT/QT_CommitDialog.h \
+    ../src/UI/QT/QT_Control.h \
     ../src/UI/QT/QT_DirDiffView.h \
     ../src/UI/QT/QT_FDChunkMap.h \
     ../src/UI/QT/QT_FDLinkMap.h \
@@ -126,10 +141,15 @@ HEADERS += \
     ../src/UI/QT/QT_Icons.h \
     ../src/UI/QT/QT_MainWindow.h \
     ../src/UI/QT/QT_MessageBar.h \
+    ../src/UI/QT/QT_NewDiffDialog.h \
+    ../src/UI/QT/QT_PatchDialog.h \
+    ../src/UI/QT/QT_PrefsDialog.h \
     ../src/UI/QT/QT_VCView.h
 
 SOURCES += \
     ../src/UI/QT/QT_Colors.cpp \
+    ../src/UI/QT/QT_CommitDialog.cpp \
+    ../src/UI/QT/QT_Control.cpp \
     ../src/UI/QT/QT_Dialogs.cpp \
     ../src/UI/QT/QT_DirDiffView.cpp \
     ../src/UI/QT/QT_FDChunkMap.cpp \
@@ -141,6 +161,9 @@ SOURCES += \
     ../src/UI/QT/QT_Main.cpp \
     ../src/UI/QT/QT_MainWindow.cpp \
     ../src/UI/QT/QT_MessageBar.cpp \
+    ../src/UI/QT/QT_NewDiffDialog.cpp \
+    ../src/UI/QT/QT_PatchDialog.cpp \
+    ../src/UI/QT/QT_PrefsDialog.cpp \
     ../src/UI/QT/QT_System.cpp \
     ../src/UI/QT/QT_VCView.cpp
 

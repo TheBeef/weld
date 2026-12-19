@@ -339,14 +339,62 @@ void QTFDLinkMap::paintEvent(QPaintEvent *Event)
 
 /*******************************************************************************
  * NAME:
- *    QTFDLinkMap::SendAction
+ *    QTFDLinkMap::HitChunk
  *
  * SYNOPSIS:
- *    void QTFDLinkMap::SendAction(const struct ArrowHit &Hit,int Action);
+ *    struct UIFDVEventChunk QTFDLinkMap::HitChunk(
+ *          const struct ArrowHit &Hit);
  *
  * PARAMETERS:
  *    Hit [I] -- The arrow that was clicked
- *    Action [I] -- The e_UIChunkActionType to do
+ *
+ * FUNCTION:
+ *    Gets the chunk an arrow is for.
+ *
+ * RETURNS:
+ *    The chunk ('Action' is set to e_UIChunkActionMAX).
+ *
+ * SEE ALSO:
+ *    QTFDLinkMap::SendAction()
+ ******************************************************************************/
+struct UIFDVEventChunk QTFDLinkMap::HitChunk(const struct ArrowHit &Hit)
+{
+    const struct UIFDVLink &L=Links[Hit.Link];
+    struct UIFDVEventChunk Chunk;
+
+    if(Hit.FromLeft)
+    {
+        Chunk.FromPane=LeftPane;
+        Chunk.ToPane=LeftPane+1;
+        Chunk.StartA=L.StartA;
+        Chunk.EndA=L.EndA;
+        Chunk.StartB=L.StartB;
+        Chunk.EndB=L.EndB;
+    }
+    else
+    {
+        Chunk.FromPane=LeftPane+1;
+        Chunk.ToPane=LeftPane;
+        Chunk.StartA=L.StartB;
+        Chunk.EndA=L.EndB;
+        Chunk.StartB=L.StartA;
+        Chunk.EndB=L.EndA;
+    }
+    Chunk.Action=e_UIChunkActionMAX;
+    return Chunk;
+}
+
+/*******************************************************************************
+ * NAME:
+ *    QTFDLinkMap::SendAction
+ *
+ * SYNOPSIS:
+ *    void QTFDLinkMap::SendAction(const struct ArrowHit &Hit,
+ *          e_UIChunkActionType Action);
+ *
+ * PARAMETERS:
+ *    Hit [I] -- The arrow that was clicked
+ *    Action [I] -- The action the user picked from the menu
  *
  * FUNCTION:
  *    Emits the ChunkAction signal for an arrow.
@@ -355,22 +403,16 @@ void QTFDLinkMap::paintEvent(QPaintEvent *Event)
  *    NONE
  *
  * SEE ALSO:
- *
+ *    QTFDLinkMap::HitChunk()
  ******************************************************************************/
-void QTFDLinkMap::SendAction(const struct ArrowHit &Hit,int Action)
+void QTFDLinkMap::SendAction(const struct ArrowHit &Hit,
+        e_UIChunkActionType Action)
 {
-    const struct UIFDVLink &L=Links[Hit.Link];
+    struct UIFDVEventChunk Chunk;
 
-    if(Hit.FromLeft)
-    {
-        emit ChunkAction(LeftPane,LeftPane+1,L.StartA,L.EndA,L.StartB,
-                L.EndB,Action);
-    }
-    else
-    {
-        emit ChunkAction(LeftPane+1,LeftPane,L.StartB,L.EndB,L.StartA,
-                L.EndA,Action);
-    }
+    Chunk=HitChunk(Hit);
+    Chunk.Action=Action;
+    emit ChunkAction(Chunk);
 }
 
 /*******************************************************************************
@@ -384,7 +426,8 @@ void QTFDLinkMap::SendAction(const struct ArrowHit &Hit,int Action)
  *    Event [I] -- The mouse event
  *
  * FUNCTION:
- *    Handles clicks on the arrows and the delete buttons.
+ *    Tells the program about clicks on the arrows and the delete buttons.
+ *    The right mouse button shows a menu of the things that can be done.
  *
  * RETURNS:
  *    NONE
@@ -400,9 +443,8 @@ void QTFDLinkMap::mousePressEvent(QMouseEvent *Event)
     QAction *CopyUp;
     QAction *CopyDown;
     QAction *Picked;
+    struct UIFDVEventChunkClick Click;
     int r;
-    int Action;
-    Qt::KeyboardModifiers Mods;
 
     r=ArrowAt(Event->position());
     PressedOnArrow=(r>=0);
@@ -439,18 +481,15 @@ void QTFDLinkMap::mousePressEvent(QMouseEvent *Event)
             return;
         }
 
-        Mods=Event->modifiers();
-        if(Arrows[r].IsDelete)
-            Action=e_UIChunkAction_Delete;
-        else if((Mods&Qt::ControlModifier) && (Mods&Qt::ShiftModifier))
-            Action=e_UIChunkAction_CopyDown;
-        else if(Mods&Qt::ControlModifier)
-            Action=e_UIChunkAction_CopyUp;
-        else if(Mods&Qt::ShiftModifier)
-            Action=e_UIChunkAction_Delete;
-        else
-            Action=e_UIChunkAction_Replace;
-        SendAction(Arrows[r],Action);
+        /* The program decides what the click does */
+        Click.Chunk=HitChunk(Arrows[r]);
+        Click.IsDelete=Arrows[r].IsDelete;
+        Click.Mods=0;
+        if(Event->modifiers()&Qt::ShiftModifier)
+            Click.Mods|=UIFDV_MOD_SHIFT;
+        if(Event->modifiers()&Qt::ControlModifier)
+            Click.Mods|=UIFDV_MOD_CONTROL;
+        emit ChunkClicked(Click);
         return;
     }
 
@@ -516,7 +555,7 @@ void QTFDLinkMap::mouseReleaseEvent(QMouseEvent *Event)
  *    Event [I] -- The mouse event
  *
  * FUNCTION:
- *    Double clicking the drag area asks for the panes to be made equal.
+ *    Tells the program the drag area was double clicked.
  *    A double click on an arrow is just another click on it (so clicking
  *    arrows quickly still applies each change).
  *

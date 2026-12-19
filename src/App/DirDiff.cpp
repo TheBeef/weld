@@ -47,6 +47,7 @@
 static void ScanTimerCallback(uintptr_t UserData);
 
 /*** VARIABLE DEFINITIONS     ***/
+static std::string m_LastFindName;      // The last name the user looked for
 
 /*******************************************************************************
  * NAME:
@@ -628,33 +629,59 @@ void DirDiff::SyncRowCells(DirNode *Node)
         return;
     for(p=0;p<NumPanes;p++)
     {
-        Cell.Text=Node->Names[p];
-        Cell.State=Node->State[p];
-        Cell.IsDir=Node->IsDir[p];
-        Cell.IsLink=Node->IsLink[p];
-        Cell.Marked=(Node==Marked && p==MarkedPane);
-        Cell.Size=Node->Size[p];
-        Cell.MTime=Node->MTime[p];
-        Cell.Perms=Node->Perms[p];
-        switch(Node->Kind)
-        {
-            case e_DirNodeKind_Empty:
-                Cell.Kind=e_UIDDVRowKind_Empty;
-                Cell.Text="(Empty)";
-                Cell.State=e_FileState_Empty;
-            break;
-            case e_DirNodeKind_Error:
-                Cell.Kind=e_UIDDVRowKind_Error;
-                if(!Cell.Text.empty())
-                    Cell.State=e_FileState_Error;
-            break;
-            case e_DirNodeKind_Entry:
-            case e_DirNodeKindMAX:
-            default:
-                Cell.Kind=e_UIDDVRowKind_Entry;
-            break;
-        }
+        GetCell(Node,p,Cell);
         UIDDV_SetRowCell(View,Rows[Node],p,Cell);
+    }
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::GetCell
+ *
+ * SYNOPSIS:
+ *    void DirDiff::GetCell(DirNode *Node,int Pane,struct UIDDVCell &Cell);
+ *
+ * PARAMETERS:
+ *    Node [I] -- The node
+ *    Pane [I] -- The pane
+ *    Cell [O] -- What the node's row shows in this pane
+ *
+ * FUNCTION:
+ *    Works out what a row shows in one pane.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    DirDiff::SyncRowCells()
+ ******************************************************************************/
+void DirDiff::GetCell(DirNode *Node,int Pane,struct UIDDVCell &Cell)
+{
+    Cell.Text=Node->Names[Pane];
+    Cell.State=Node->State[Pane];
+    Cell.IsDir=Node->IsDir[Pane];
+    Cell.IsLink=Node->IsLink[Pane];
+    Cell.Marked=(Node==Marked && Pane==MarkedPane);
+    Cell.Size=Node->Size[Pane];
+    Cell.MTime=Node->MTime[Pane];
+    Cell.Perms=Node->Perms[Pane];
+    switch(Node->Kind)
+    {
+        case e_DirNodeKind_Empty:
+            Cell.Kind=e_UIDDVRowKind_Empty;
+            Cell.Text="(Empty)";
+            Cell.State=e_FileState_Empty;
+        break;
+        case e_DirNodeKind_Error:
+            Cell.Kind=e_UIDDVRowKind_Error;
+            if(!Cell.Text.empty())
+                Cell.State=e_FileState_Error;
+        break;
+        case e_DirNodeKind_Entry:
+        case e_DirNodeKindMAX:
+        default:
+            Cell.Kind=e_UIDDVRowKind_Entry;
+        break;
     }
 }
 
@@ -1209,6 +1236,186 @@ void DirDiff::FileChanged(const std::string &Path)
 
 /*******************************************************************************
  * NAME:
+ *    DirDiff::ListShownNodes
+ *
+ * SYNOPSIS:
+ *    void DirDiff::ListShownNodes(DirNode *Node,
+ *          std::vector<DirNode *> &List);
+ *
+ * PARAMETERS:
+ *    Node [I] -- The node to start at
+ *    List [I/O] -- The nodes are added to the end of this
+ *
+ * FUNCTION:
+ *    Lists a node and everything under it that has a row in the UI, in the
+ *    order the rows are shown.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+void DirDiff::ListShownNodes(DirNode *Node,std::vector<DirNode *> &List)
+{
+    std::map<DirNode *,std::vector<DirNode *> >::iterator Kids;
+    unsigned int r;
+
+    if(!Rows.count(Node))
+        return;
+    List.push_back(Node);
+    Kids=UIChildren.find(Node);
+    if(Kids==UIChildren.end())
+        return;
+    for(r=0;r<Kids->second.size();r++)
+        ListShownNodes(Kids->second[r],List);
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::MoveToChange
+ *
+ * SYNOPSIS:
+ *    void DirDiff::MoveToChange(int Direction);
+ *
+ * PARAMETERS:
+ *    Direction [I] -- 1 for the next changed row, -1 for the previous
+ *
+ * FUNCTION:
+ *    Selects the next / previous row that is different.  Beeps if there are no
+ *    more.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+void DirDiff::MoveToChange(int Direction)
+{
+    std::vector<DirNode *> All;
+    struct UIDDVCell Cell;
+    DirNode *Current;
+    int Pane;
+    int i;
+
+    ListShownNodes(Root,All);
+    Pane=UIDDV_GetFocusedPane(View);
+    Current=(DirNode *)UIDDV_GetCurrentRow(View);
+
+    /* If there isn't a current row then start before the first row */
+    i=std::find(All.begin(),All.end(),Current)-All.begin();
+    if(i==(int)All.size())
+        i=-1;
+    for(i+=Direction;i>=0 && i<(int)All.size();i+=Direction)
+    {
+        GetCell(All[i],Pane,Cell);
+        if(Cell.State==e_FileState_Normal ||
+                Cell.State==e_FileState_NoChange ||
+                Cell.State==e_FileState_Empty)
+        {
+            continue;
+        }
+        UIDDV_GoToRow(View,Rows[All[i]]);
+        return;
+    }
+    UIBeep();
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::FindName
+ *
+ * SYNOPSIS:
+ *    void DirDiff::FindName(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Asks for a name and selects the next row that contains it.  Beeps if
+ *    there isn't one.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+void DirDiff::FindName(void)
+{
+    std::vector<DirNode *> All;
+    struct UIDDVCell Cell;
+    std::string Name;
+    DirNode *Current;
+    unsigned int Start;
+    unsigned int n;
+    unsigned int i;
+    int Pane;
+
+    Name=m_LastFindName;
+    if(!UIAskString("Find","Find file name:",Name) || Name.empty())
+        return;
+    m_LastFindName=Name;
+
+    ListShownNodes(Root,All);
+    Pane=UIDDV_GetFocusedPane(View);
+    Current=(DirNode *)UIDDV_GetCurrentRow(View);
+
+    /* Start at the row after the current one and wrap around.  If there
+       isn't a current row then start at the first row. */
+    Start=std::find(All.begin(),All.end(),Current)-All.begin();
+    if(Start<All.size())
+        Start++;
+    for(n=0;n<All.size();n++)
+    {
+        i=(Start+n)%All.size();
+        GetCell(All[i],Pane,Cell);
+        if(!UITextContains(Cell.Text,Name))
+            continue;
+        UIDDV_GoToRow(View,Rows[All[i]]);
+        return;
+    }
+    UIBeep();
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::BrowseForFolder
+ *
+ * SYNOPSIS:
+ *    void DirDiff::BrowseForFolder(int Pane);
+ *
+ * PARAMETERS:
+ *    Pane [I] -- The pane to change
+ *
+ * FUNCTION:
+ *    Asks the user for a new folder for a pane and compares it.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    DirDiff::SetFolders()
+ ******************************************************************************/
+void DirDiff::BrowseForFolder(int Pane)
+{
+    std::vector<std::string> Paths;
+    std::string Path;
+    int p;
+
+    if(Pane<0 || Pane>=NumPanes)
+        return;
+    Path=Folders[Pane];
+    if(!UIOpenDirReq("Select Folder",Path))
+        return;
+    for(p=0;p<NumPanes;p++)
+        Paths.push_back(p==Pane?Path:Folders[p]);
+    SetFolders(Paths);
+}
+
+/*******************************************************************************
+ * NAME:
  *    DirDiff::HandleCmd
  *
  * SYNOPSIS:
@@ -1272,13 +1479,13 @@ void DirDiff::HandleCmd(e_CmdType Cmd)
             FinishScan();
         break;
         case e_Cmd_PrevChange:
-            UIDDV_MoveToChange(View,-1);
+            MoveToChange(-1);
         break;
         case e_Cmd_NextChange:
-            UIDDV_MoveToChange(View,1);
+            MoveToChange(1);
         break;
         case e_Cmd_Find:
-            UIDDV_StartFind(View);
+            FindName();
         break;
         case e_Cmd_OpenExternal:
             OpenExternal();
@@ -1482,7 +1689,6 @@ void DirDiff::SettingsChanged(unsigned int What)
 bool DirDiff::HandleEvent(const struct UIDDVEvent *Event)
 {
     DirNode *Node;
-    std::vector<std::string> Paths;
     int p;
 
     switch(Event->EventType)
@@ -1503,13 +1709,8 @@ bool DirDiff::HandleEvent(const struct UIDDVEvent *Event)
         case e_UIDDVEvent_MessageButton:
             UIDDV_ClearMessage(View,Event->Info.Msg.MsgID);
         break;
-        case e_UIDDVEvent_PathChanged:
-            if(Event->Pane<0 || Event->Pane>=NumPanes)
-                break;
-            for(p=0;p<NumPanes;p++)
-                Paths.push_back(p==Event->Pane?std::string(Event->Info.Path):
-                        Folders[p]);
-            SetFolders(Paths);
+        case e_UIDDVEvent_BrowseClicked:
+            BrowseForFolder(Event->Pane);
         break;
         case e_UIDDVEvent_Command:
             HandleCmd(Event->Info.Cmd);

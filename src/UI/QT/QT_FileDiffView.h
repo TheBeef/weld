@@ -63,7 +63,7 @@ class QTFileDiffView : public QWidget
         QTMessageBar *MsgBar;
         QTMainWindow *MainWin;
         QString Info[UIFDV_MAX_PANES];
-        int LastFocus;
+        struct UIFDVSettings Settings;  // The last settings we were given
         int Zoom;
         bool InScroll;
         bool UserSizedPanes;    // The user dragged a divider (keep it)
@@ -75,9 +75,6 @@ class QTFileDiffView : public QWidget
         void SendEvent(struct UIFDVEvent &Event);
         void UpdateStatus(int PaneNum);
         void ShowFindBar(bool Replace,const QString &Initial);
-        bool DoFind(bool Backwards);
-        void DoReplace(bool All);
-        QTFDTextEdit *FindTarget(void);
         void EqualPaneWidths(void);
 
     protected:
@@ -85,6 +82,8 @@ class QTFileDiffView : public QWidget
 
     private:
         void ConnectPane(int PaneNum);
+        void ConnectFindBar(void);
+        void SendFindBarEvent(e_UIFDVFindBarType What);
 };
 
 /***  GLOBAL VARIABLE DEFINITIONS      ***/

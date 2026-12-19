@@ -22,14 +22,11 @@
 /*** HEADER FILES TO INCLUDE  ***/
 #include "UI/QT/QT_DirDiffView.h"
 #include "UI/QT/QT_Icons.h"
-#include "UI/QT/QT_FolderDialog.h"
 #include "UI/QT/QT_Colors.h"
 #include "ui_DirDiffView.h"
 #include <QDateTime>
 #include <QEvent>
-#include <QFileDialog>
 #include <QHeaderView>
-#include <QInputDialog>
 #include <QMenu>
 #include <QScrollBar>
 #include <QShortcut>
@@ -37,7 +34,6 @@
 
 /*** DEFINES                  ***/
 #define ROLE_ROW            (Qt::UserRole)
-#define ROLE_STATE          (Qt::UserRole+1)
 
 #define COL_NAME            0
 #define COL_SIZE            1
@@ -472,15 +468,8 @@ void QTDirDiffView::ConnectTree(int PaneNum)
     connect(Browse[PaneNum],&QToolButton::clicked,this,[this,PaneNum]()
     {
         struct UIDDVEvent Event;
-        QString Dir;
-        std::string Str;
-        Dir=QTGetFolder(this,"Select Folder",Path[PaneNum]->text());
-        if(Dir.isEmpty())
-            return;
-        Str=Dir.toStdString();
-        Event.EventType=e_UIDDVEvent_PathChanged;
+        Event.EventType=e_UIDDVEvent_BrowseClicked;
         Event.Pane=PaneNum;
-        Event.Info.Path=Str.c_str();
         SendEvent(Event);
     });
 }
@@ -558,115 +547,6 @@ void QTDirDiffView::SetNumPanes(int Panes)
     NumPanes=qMax(1,qMin(Panes,UIDDV_MAX_PANES));
     for(p=0;p<UIDDV_MAX_PANES;p++)
         Pane[p]->setVisible(p<NumPanes);
-}
-
-/*******************************************************************************
- * NAME:
- *    QTDirDiffView::MoveToChange
- *
- * SYNOPSIS:
- *    void QTDirDiffView::MoveToChange(int Direction);
- *
- * PARAMETERS:
- *    Direction [I] -- 1 for the next changed row, -1 for the previous
- *
- * FUNCTION:
- *    Selects the next / previous row that is different.
- *
- * RETURNS:
- *    NONE
- *
- * SEE ALSO:
- *
- ******************************************************************************/
-void QTDirDiffView::MoveToChange(int Direction)
-{
-    QList<QTreeWidgetItem *> All;
-    QTreeWidgetItem *Cur;
-    QTreeWidgetItem *Up;
-    int Start;
-    int i;
-    int State;
-    int Pane;
-
-    Pane=FocusedPane();
-    for(QTreeWidgetItemIterator It(Tree[Pane]);*It;++It)
-        All.append(*It);
-    if(All.isEmpty())
-        return;
-    Cur=Tree[Pane]->currentItem();
-    Start=All.indexOf(Cur);
-    for(i=Start+Direction;i>=0 && i<All.size();i+=Direction)
-    {
-        State=All[i]->data(COL_NAME,ROLE_STATE).toInt();
-        if(State==e_FileState_Normal || State==e_FileState_NoChange ||
-                State==e_FileState_Empty)
-        {
-            continue;
-        }
-        for(Up=All[i]->parent();Up!=nullptr;Up=Up->parent())
-            Up->setExpanded(true);
-        Tree[Pane]->clearSelection();
-        Tree[Pane]->setCurrentItem(All[i]);
-        Tree[Pane]->scrollToItem(All[i]);
-        return;
-    }
-    QApplication::beep();
-}
-
-/*******************************************************************************
- * NAME:
- *    QTDirDiffView::StartFind
- *
- * SYNOPSIS:
- *    void QTDirDiffView::StartFind(void);
- *
- * PARAMETERS:
- *    NONE
- *
- * FUNCTION:
- *    Asks for a name and selects the next row that contains it.
- *
- * RETURNS:
- *    NONE
- *
- * SEE ALSO:
- *
- ******************************************************************************/
-void QTDirDiffView::StartFind(void)
-{
-    static QString Last;
-    QList<QTreeWidgetItem *> All;
-    QTreeWidgetItem *Up;
-    QString Text;
-    bool OK;
-    int Pane;
-    int Start;
-    int n;
-    int i;
-
-    Text=QInputDialog::getText(this,"Find","Find file name:",
-            QLineEdit::Normal,Last,&OK);
-    if(!OK || Text.isEmpty())
-        return;
-    Last=Text;
-    Pane=FocusedPane();
-    for(QTreeWidgetItemIterator It(Tree[Pane]);*It;++It)
-        All.append(*It);
-    Start=All.indexOf(Tree[Pane]->currentItem());
-    for(n=1;n<=All.size();n++)
-    {
-        i=(Start+n)%All.size();
-        if(!All[i]->text(COL_NAME).contains(Text,Qt::CaseInsensitive))
-            continue;
-        for(Up=All[i]->parent();Up!=nullptr;Up=Up->parent())
-            Up->setExpanded(true);
-        Tree[Pane]->clearSelection();
-        Tree[Pane]->setCurrentItem(All[i]);
-        Tree[Pane]->scrollToItem(All[i]);
-        return;
-    }
-    QApplication::beep();
 }
 
 /*******************************************************************************
@@ -924,7 +804,6 @@ void UIDDV_SetRowCell(t_UIDirDiffView *View,t_UIDDVRow *Row,int Pane,
         return;
     Item=Row->Items[Pane];
     Item->setText(COL_NAME,QString::fromStdString(Cell.Text));
-    Item->setData(COL_NAME,ROLE_STATE,(int)Cell.State);
     Item->setToolTip(COL_NAME,QString::fromStdString(Cell.Text));
 
     if(Cell.Kind==e_UIDDVRowKind_Error && !Cell.Text.empty())
@@ -1026,6 +905,7 @@ void UIDDV_ExpandAll(t_UIDirDiffView *View,bool Expand)
  *
  * SYNOPSIS:
  *    void UIDDV_SetCurrentRow(t_UIDirDiffView *View,t_UIDDVRow *Row);
+ *    void UIDDV_GoToRow(t_UIDirDiffView *View,t_UIDDVRow *Row);
  *    std::vector<uintptr_t> UIDDV_GetSelectedRows(t_UIDirDiffView *View);
  *    uintptr_t UIDDV_GetCurrentRow(t_UIDirDiffView *View);
  *
@@ -1034,7 +914,9 @@ void UIDDV_ExpandAll(t_UIDirDiffView *View,bool Expand)
  *    Row [I] -- The row to make current
  *
  * FUNCTION:
- *    Selection functions.  Rows are given by their RowID.
+ *    Selection functions.  Rows are given by their RowID.  UIDDV_GoToRow()
+ *    makes a row the only selected row and makes sure the user can see it
+ *    (expanding its parents and scrolling).
  *
  * RETURNS:
  *    The selected rows / the current row (0 for none).
@@ -1049,6 +931,22 @@ void UIDDV_SetCurrentRow(t_UIDirDiffView *View,t_UIDDVRow *Row)
 
     Pane=V->FocusedPane();
     V->Tree[Pane]->setCurrentItem(Row->Items[Pane]);
+}
+
+void UIDDV_GoToRow(t_UIDirDiffView *View,t_UIDDVRow *Row)
+{
+    QTDirDiffView *V=DDV(View);
+    QTreeWidgetItem *Item;
+    QTreeWidgetItem *Up;
+    int Pane;
+
+    Pane=V->FocusedPane();
+    Item=Row->Items[Pane];
+    for(Up=Item->parent();Up!=nullptr;Up=Up->parent())
+        Up->setExpanded(true);
+    V->Tree[Pane]->clearSelection();
+    V->Tree[Pane]->setCurrentItem(Item);
+    V->Tree[Pane]->scrollToItem(Item);
 }
 
 std::vector<uintptr_t> UIDDV_GetSelectedRows(t_UIDirDiffView *View)
@@ -1085,16 +983,13 @@ uintptr_t UIDDV_GetCurrentRow(t_UIDirDiffView *View)
  * SYNOPSIS:
  *    int UIDDV_GetFocusedPane(t_UIDirDiffView *View);
  *    void UIDDV_FocusPane(t_UIDirDiffView *View,int Pane);
- *    void UIDDV_MoveToChange(t_UIDirDiffView *View,int Direction);
- *    void UIDDV_StartFind(t_UIDirDiffView *View);
  *
  * PARAMETERS:
  *    View [I] -- The view
  *    Pane [I] -- The pane to focus
- *    Direction [I] -- 1 = next change, -1 = previous change
  *
  * FUNCTION:
- *    Focus / navigation functions.
+ *    Focus functions.
  *
  * RETURNS:
  *    The focused pane.
@@ -1112,16 +1007,6 @@ void UIDDV_FocusPane(t_UIDirDiffView *View,int Pane)
     if(Pane<0 || Pane>=DDV(View)->NumPanes)
         return;
     DDV(View)->Tree[Pane]->setFocus();
-}
-
-void UIDDV_MoveToChange(t_UIDirDiffView *View,int Direction)
-{
-    DDV(View)->MoveToChange(Direction);
-}
-
-void UIDDV_StartFind(t_UIDirDiffView *View)
-{
-    DDV(View)->StartFind();
 }
 
 /*******************************************************************************

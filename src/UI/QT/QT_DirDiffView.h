@@ -74,8 +74,6 @@ class QTDirDiffView : public QWidget
         void FreeRowStructs(QTreeWidgetItem *Item);
         int TreeIndex(QObject *Obj);
         int FocusedPane(void);
-        void MoveToChange(int Direction);
-        void StartFind(void);
 
     protected:
         bool eventFilter(QObject *Obj,QEvent *Event) override;

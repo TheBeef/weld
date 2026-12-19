@@ -75,7 +75,7 @@ typedef enum
     e_UIDDVEvent_SelectionChanged,
     e_UIDDVEvent_FocusChanged,
     e_UIDDVEvent_MessageButton,
-    e_UIDDVEvent_PathChanged,       // The user picked a new folder
+    e_UIDDVEvent_BrowseClicked,     // A pane's browse button was clicked
     e_UIDDVEvent_Command,           // A command from a context menu
     e_UIDDVEventMAX
 } e_UIDDVEventType;
@@ -90,7 +90,6 @@ union UIDDVEventData
 {
     uintptr_t RowID;
     struct UIDDVEventMsg Msg;
-    const char *Path;
     e_CmdType Cmd;
 };
 
@@ -126,15 +125,14 @@ void UIDDV_SetRowCell(t_UIDirDiffView *View,t_UIDDVRow *Row,int Pane,
 void UIDDV_ExpandRow(t_UIDirDiffView *View,t_UIDDVRow *Row,bool Expand);
 void UIDDV_ExpandAll(t_UIDirDiffView *View,bool Expand);
 void UIDDV_SetCurrentRow(t_UIDirDiffView *View,t_UIDDVRow *Row);
+void UIDDV_GoToRow(t_UIDirDiffView *View,t_UIDDVRow *Row);
 std::vector<uintptr_t> UIDDV_GetSelectedRows(t_UIDirDiffView *View);
 uintptr_t UIDDV_GetCurrentRow(t_UIDirDiffView *View);
 int UIDDV_GetFocusedPane(t_UIDirDiffView *View);
 void UIDDV_FocusPane(t_UIDirDiffView *View,int Pane);
-void UIDDV_MoveToChange(t_UIDirDiffView *View,int Direction);
 
 void UIDDV_ShowMessage(t_UIDirDiffView *View,const struct UIMessage &Msg);
 void UIDDV_ClearMessage(t_UIDirDiffView *View,int MsgID);
-void UIDDV_StartFind(t_UIDirDiffView *View);
 
 /* Provided by the program (not the UI) */
 bool DDV_Event(const struct UIDDVEvent *Event);

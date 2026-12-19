@@ -194,6 +194,9 @@ class FileDiff : public Doc
         void CopyChunk(int Src,int Dst,const DiffChunk &Chunk,bool CopyUp);
         void DeleteChunk(int Src,const DiffChunk &Chunk);
         bool GetActionChunk(int Src,int Dst,DiffChunk &Chunk);
+        void DoChunkAction(const struct UIFDVEventChunk &Info,
+                e_UIChunkActionType Action);
+        void ChunkClicked(const struct UIFDVEventChunkClick &Click);
         void PushChange(int Direction);
         void PullChange(int Direction);
         void CopyChange(int Direction,bool CopyUp);
@@ -205,7 +208,16 @@ class FileDiff : public Doc
         /* Scrolling */
         void SyncScroll(int Master);
 
+        /* Find / replace */
+        int FindPane(void);
+        void HandleFindBar(e_UIFDVFindBarType What);
+        void FindNext(bool Backwards);
+        bool DoFind(const struct UIFDVFindOptions &Opts,bool Backwards);
+        void DoReplace(const struct UIFDVFindOptions &Opts);
+        void DoReplaceAll(const struct UIFDVFindOptions &Opts);
+
         /* Misc */
+        void ApplyViewSettings(void);
         void AddSyncPoint(void);
         void ClearSyncPoints(void);
         void RefreshSyncPoints(void);

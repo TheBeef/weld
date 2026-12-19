@@ -22,11 +22,8 @@
 /*** HEADER FILES TO INCLUDE  ***/
 #include "UI/QT/QT_VCView.h"
 #include "UI/QT/QT_Icons.h"
-#include "UI/QT/QT_FolderDialog.h"
 #include "UI/QT/QT_Colors.h"
 #include "ui_VCView.h"
-#include <QApplication>
-#include <QFileDialog>
 #include <QHeaderView>
 #include <QMenu>
 #include <QScrollBar>
@@ -34,7 +31,6 @@
 
 /*** DEFINES                  ***/
 #define ROLE_ROW            (Qt::UserRole)
-#define ROLE_STATE          (Qt::UserRole+1)
 
 #define COL_NAME            0
 #define COL_LOCATION        1
@@ -178,14 +174,7 @@ QTVCView::QTVCView(QTMainWindow *Win,uintptr_t NewID) : QWidget(nullptr),
     connect(ui->Browse,&QToolButton::clicked,this,[this]()
     {
         struct UIVCVEvent Event;
-        QString Dir;
-        std::string Str;
-        Dir=QTGetFolder(this,"Select Folder",ui->Location->text());
-        if(Dir.isEmpty())
-            return;
-        Str=Dir.toStdString();
-        Event.EventType=e_UIVCVEvent_LocationChanged;
-        Event.Info.Text=Str.c_str();
+        Event.EventType=e_UIVCVEvent_BrowseClicked;
         SendEvent(Event);
     });
     connect(ui->VCCombo,&QComboBox::currentTextChanged,this,[this](
@@ -455,7 +444,6 @@ void UIVCV_SetRow(t_UIVCView *View,t_UIVCVRow *Row,
     Item->setText(COL_LOCATION,QString::fromStdString(Info.Location));
     Item->setText(COL_STATUS,QString::fromStdString(Info.Status));
     Item->setText(COL_EXTRA,QString::fromStdString(Info.Extra));
-    Item->setData(COL_NAME,ROLE_STATE,(int)Info.State);
     if(Info.IsPlaceholder)
         Item->setIcon(COL_NAME,QIcon());
     else if(Info.IsDir)
@@ -486,6 +474,7 @@ void UIVCV_ClearRows(t_UIVCView *View)
  * SYNOPSIS:
  *    void UIVCV_ExpandRow(t_UIVCView *View,t_UIVCVRow *Row,bool Expand);
  *    void UIVCV_SetCurrentRow(t_UIVCView *View,t_UIVCVRow *Row);
+ *    void UIVCV_GoToRow(t_UIVCView *View,t_UIVCVRow *Row);
  *    std::vector<uintptr_t> UIVCV_GetSelectedRows(t_UIVCView *View);
  *    uintptr_t UIVCV_GetCurrentRow(t_UIVCView *View);
  *
@@ -495,7 +484,9 @@ void UIVCV_ClearRows(t_UIVCView *View)
  *    Expand [I] -- Expand (true) or collapse (false)
  *
  * FUNCTION:
- *    Tree navigation / selection functions.
+ *    Tree navigation / selection functions.  UIVCV_GoToRow() makes a row
+ *    the only selected row and makes sure the user can see it (expanding
+ *    its parents and scrolling).
  *
  * RETURNS:
  *    The selected rows / current row (0 for none).
@@ -519,6 +510,18 @@ void UIVCV_SetCurrentRow(t_UIVCView *View,t_UIVCVRow *Row)
     VCV(View)->ui->Tree->setCurrentItem(Row->Item);
 }
 
+void UIVCV_GoToRow(t_UIVCView *View,t_UIVCVRow *Row)
+{
+    QTreeWidget *Tree=VCV(View)->ui->Tree;
+    QTreeWidgetItem *Up;
+
+    for(Up=Row->Item->parent();Up!=nullptr;Up=Up->parent())
+        Up->setExpanded(true);
+    Tree->clearSelection();
+    Tree->setCurrentItem(Row->Item);
+    Tree->scrollToItem(Row->Item);
+}
+
 std::vector<uintptr_t> UIVCV_GetSelectedRows(t_UIVCView *View)
 {
     std::vector<uintptr_t> Ret;
@@ -534,52 +537,6 @@ std::vector<uintptr_t> UIVCV_GetSelectedRows(t_UIVCView *View)
 uintptr_t UIVCV_GetCurrentRow(t_UIVCView *View)
 {
     return RowIDOf(VCV(View)->ui->Tree->currentItem());
-}
-
-/*******************************************************************************
- * NAME:
- *    UIVCV_MoveToChange
- *
- * SYNOPSIS:
- *    void UIVCV_MoveToChange(t_UIVCView *View,int Direction);
- *
- * PARAMETERS:
- *    View [I] -- The view
- *    Direction [I] -- 1 = next change, -1 = previous change
- *
- * FUNCTION:
- *    Selects the next / previous file that has a version control change.
- *
- * RETURNS:
- *    NONE
- *
- * SEE ALSO:
- *
- ******************************************************************************/
-void UIVCV_MoveToChange(t_UIVCView *View,int Direction)
-{
-    QTreeWidget *Tree=VCV(View)->ui->Tree;
-    QList<QTreeWidgetItem *> All;
-    QTreeWidgetItem *Up;
-    int State;
-    int i;
-
-    for(QTreeWidgetItemIterator It(Tree);*It;++It)
-        All.append(*It);
-    for(i=All.indexOf(Tree->currentItem())+Direction;i>=0 && i<All.size();
-            i+=Direction)
-    {
-        State=All[i]->data(COL_NAME,ROLE_STATE).toInt();
-        if(State<e_FileState_New)
-            continue;
-        for(Up=All[i]->parent();Up!=nullptr;Up=Up->parent())
-            Up->setExpanded(true);
-        Tree->clearSelection();
-        Tree->setCurrentItem(All[i]);
-        Tree->scrollToItem(All[i]);
-        return;
-    }
-    QApplication::beep();
 }
 
 /*******************************************************************************
