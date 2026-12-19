@@ -11,7 +11,7 @@ but rebuilds the program around a traditional desktop interface and a native bui
 ## What's different
  * Weld uses a traditional desktop interface.  Real menu bar and toolbar instead of GTK 4's header bar and "hamburger" menu.
  * Native C++ instead of Python + GTK (built on Qt).
- * The panes can be resized: drag the curve strip between them. Double-click it, or use View > Equal Pane Widths, to re-centre.
+ * GUI includes a number of changes and enhancements to improve the usability and feel
  * Settings are stored in a plain text file (weld.conf) instead of GSettings/dconf, so they're easy to back up, copy or edit.
 
 ## Missing
@@ -44,21 +44,19 @@ so on) on the PATH.
     -L LABEL, -n (new tab), -u (unified), --help, --version
 
 ## Source layout
+This is an overview of the source layout.  It does not include every directory
+and is just to give you a general understanding where things are.
 
     Project/            Weld.pro
     src/Diff/           Myers diff, Differ (chunks, conflicts), Merger,
                         unified diff output
     src/Filters/        file and text filters
-    src/Settings/       settings (Key=Value in ~/.config/weld/weld.conf)
     src/DirCompare/     folder scan and compare
     src/VC/             Git, Mercurial, SVN, Bazaar, Darcs, CVS backends
-    src/OS/             OS API; src/OS/POSIX is Linux/macOS, src/OS/Win
-                        is Windows
-    src/App/            controllers: MainWindow, FileDiff, DirDiff, VCView
+    src/OS/             OS API
+    src/App/            The main app
     src/UI/             GUI-neutral API (*.h only)
     src/UI/QT/          Qt implementation of the UI API
-    src/UI/QT/Forms/    Designer .ui files
-    Tests/DiffTest.cpp  diff engine test driver
 
 Nothing outside `src/UI/QT` includes Qt. The App code calls the C style
 functions in `src/UI/*.h` (`UIMW_*`, `UIFDV_*`, `UIDDV_*`, `UIVCV_*`,
@@ -67,20 +65,12 @@ functions in `src/UI/*.h` (`UIMW_*`, `UIFDV_*`, `UIDDV_*`, `UIVCV_*`,
 added by writing a new `src/UI/<Toolkit>` directory that implements
 those headers and adding it to the .pro.
 
-All menus, actions, toolbars and dialogs are in the .ui files, so they
-can be changed in Qt Designer. Icons come from `src/UI/QT/Icons/Icons.qrc`,
-which holds the famfamfam Silk icons the program uses. To use another
-Silk icon, copy its .png into `src/UI/QT/Icons/silk/`, add a `<file>`
-line for it to Icons.qrc, and pick it in Designer. The few icons set in code (tree
-rows, message bar) are in `src/UI/QT/QT_Icons.cpp`. Actions are tied to commands by object
-name (`act_Save` -> `e_Cmd_Save`) in the table in `QT_MainWindow.cpp`;
-custom widgets (text view, link map, chunk map) are promoted widgets.
-
 ## Notes
-This was mostly an AI conversion.  This is intended to be the starting
-point for this new project.  It is not expected that another AI conversion
-from the Meld project will be done, so I expect the projects to start
-diverging from version 1.0 on.
+This was started as an AI conversion from the Meld Python source.
+The AI was used to make a starting point for this new project in C++.
+It is not expected that another AI conversion from the Meld project will
+be done, so the projects will start diverging from each other as time
+goes on.
 
 ## License
 
