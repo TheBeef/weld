@@ -15,6 +15,8 @@
  *    The link map is also the divider between the panes: it is the
  *    QSplitterHandle of a QTFDSplitter.  Dragging it (anywhere but on an
  *    arrow) resizes the panes, and double clicking it makes them equal.
+ *    A column of dots is drawn at the top (between the file names) to show
+ *    that it can be dragged.
  *
  * COPYRIGHT:
  *    Copyright 2026 by Paul Hutchinson
@@ -33,6 +35,7 @@
 /***  HEADER FILES TO INCLUDE          ***/
 #include "UI/QT/QT_FDTextEdit.h"
 #include "UI/UIFileDiffView.h"
+#include <QPainter>
 #include <QRectF>
 #include <QSplitter>
 #include <QSplitterHandle>
@@ -88,6 +91,7 @@ class QTFDLinkMap : public QSplitterHandle
         bool PressedOnArrow;    // The current press is on an arrow (no drag)
 
         double EditorOffset(QTFDTextEdit *Edit);
+        void DrawGrip(QPainter &Painter,int HeaderHeight);
         struct UIFDVEventChunk HitChunk(const struct ArrowHit &Hit);
         void SendAction(const struct ArrowHit &Hit,
                 e_UIChunkActionType Action);

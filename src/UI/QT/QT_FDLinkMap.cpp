@@ -45,6 +45,12 @@
 #define ARROW_IMAGE             ":/copy_arrow.png"
 #define ARROW_DEL_IMAGE         ":/copy_arrow.png"
 
+/* The dots that show the divider can be dragged */
+#define GRIP_DOTS               7       // The most dots to draw
+#define GRIP_DOT_SIZE           2       // Width and height of a dot
+#define GRIP_DOT_STEP           5       // From the top of one dot to the next
+#define GRIP_ALPHA              90      // How dark the dots are (0-255)
+
 /*** MACROS                   ***/
 
 /*** TYPE DEFINITIONS         ***/
@@ -205,14 +211,14 @@ double QTFDLinkMap::EditorOffset(QTFDTextEdit *Edit)
  *    Event [I] -- The paint event
  *
  * FUNCTION:
- *    Draws the bands that join matching chunks, the push arrows and the
- *    delete buttons.
+ *    Draws the bands that join matching chunks, the push arrows, the
+ *    delete buttons and the dots that show the divider can be dragged.
  *
  * RETURNS:
  *    NONE
  *
  * SEE ALSO:
- *
+ *    QTFDLinkMap::DrawGrip()
  ******************************************************************************/
 void QTFDLinkMap::paintEvent(QPaintEvent *Event)
 {
@@ -334,6 +340,63 @@ void QTFDLinkMap::paintEvent(QPaintEvent *Event)
             Hit.IsDelete=true;
             Arrows.push_back(Hit);
         }
+    }
+
+    /* Last, so a band that is scrolled up beside the header can't hide it */
+    DrawGrip(Painter,qMin(OffL,OffR));
+}
+
+/*******************************************************************************
+ * NAME:
+ *    QTFDLinkMap::DrawGrip
+ *
+ * SYNOPSIS:
+ *    void QTFDLinkMap::DrawGrip(QPainter &Painter,int HeaderHeight);
+ *
+ * PARAMETERS:
+ *    Painter [I] -- The painter to draw with
+ *    HeaderHeight [I] -- The height of the area above the text, where the
+ *                        file names are (in pixels)
+ *
+ * FUNCTION:
+ *    Draws a column of dots in the middle of the header area to show the
+ *    user that the divider can be dragged.  Fewer dots are drawn if the
+ *    header is too short for all of them.
+ *
+ *    This is only a visual hint, the whole link map can be dragged.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    QTFDLinkMap::paintEvent()
+ ******************************************************************************/
+void QTFDLinkMap::DrawGrip(QPainter &Painter,int HeaderHeight)
+{
+    QColor Color;
+    int Dots;
+    int Height;
+    int x;
+    int y;
+    int r;
+
+    /* The last dot doesn't need the gap after it */
+    Dots=(HeaderHeight+GRIP_DOT_STEP-GRIP_DOT_SIZE)/GRIP_DOT_STEP;
+    Dots=qMin(Dots,GRIP_DOTS);
+    if(Dots<1)
+        return;
+    Height=(Dots-1)*GRIP_DOT_STEP+GRIP_DOT_SIZE;
+
+    /* See through text colour, so it works with light and dark themes */
+    Color=palette().color(QPalette::WindowText);
+    Color.setAlpha(GRIP_ALPHA);
+
+    x=(width()-GRIP_DOT_SIZE)/2;
+    y=(HeaderHeight-Height)/2;
+    for(r=0;r<Dots;r++)
+    {
+        Painter.fillRect(x,y+r*GRIP_DOT_STEP,GRIP_DOT_SIZE,GRIP_DOT_SIZE,
+                Color);
     }
 }
 
