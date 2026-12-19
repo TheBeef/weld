@@ -13,6 +13,9 @@
  *    side's chunk and Ctrl+Shift+click copies it below.  A right click
  *    shows a menu with all the choices.
  *
+ *    When a chunk only exists on one side, the side that is missing it has
+ *    a delete button.  Clicking it deletes the chunk from the other side.
+ *
  * COPYRIGHT:
  *    Copyright 2026 by Paul Hutchinson
  *    Derived from Meld, Copyright (C) 2002-2026 Stephen Kennedy,
@@ -37,9 +40,10 @@
 #include <QWheelEvent>
 
 /*** DEFINES                  ***/
-#define ARROW_W                 13      // The size of copy_arrow.png
+#define ARROW_W                 13      // The size of the arrow images
 #define ARROW_H                 12
 #define ARROW_IMAGE             ":/copy_arrow.png"
+#define ARROW_DEL_IMAGE         ":/copy_arrow.png"
 
 /*** MACROS                   ***/
 
@@ -201,7 +205,8 @@ double QTFDLinkMap::EditorOffset(QTFDTextEdit *Edit)
  *    Event [I] -- The paint event
  *
  * FUNCTION:
- *    Draws the bands that join matching chunks and the push arrows.
+ *    Draws the bands that join matching chunks, the push arrows and the
+ *    delete buttons.
  *
  * RETURNS:
  *    NONE
@@ -214,6 +219,8 @@ void QTFDLinkMap::paintEvent(QPaintEvent *Event)
     QPainter Painter(this);
     static QPixmap ArrowRight;
     static QPixmap ArrowLeft;
+    static QPixmap DeleteRight;
+    static QPixmap DeleteLeft;
     QPainterPath Path;
     struct ArrowHit Hit;
     double OffL;
@@ -236,11 +243,13 @@ void QTFDLinkMap::paintEvent(QPaintEvent *Event)
     if(Left==nullptr || Right==nullptr)
         return;
 
-    /* The copy arrow points right; it is mirrored for right to left */
+    /* The images point right; they are mirrored for right to left */
     if(ArrowRight.isNull())
     {
         ArrowRight=QPixmap(ARROW_IMAGE);
         ArrowLeft=ArrowRight.transformed(QTransform().scale(-1,1));
+        DeleteRight=QPixmap(ARROW_DEL_IMAGE);
+        DeleteLeft=DeleteRight.transformed(QTransform().scale(-1,1));
     }
 
     Painter.setRenderHint(QPainter::Antialiasing);
@@ -289,6 +298,7 @@ void QTFDLinkMap::paintEvent(QPaintEvent *Event)
             Hit.Rect=QRectF(0,AY-2,ARROW_W+4,ARROW_H+4);
             Hit.Link=r;
             Hit.FromLeft=true;
+            Hit.IsDelete=false;
             Arrows.push_back(Hit);
         }
         /* Arrow on the right side pushes right -> left */
@@ -299,6 +309,29 @@ void QTFDLinkMap::paintEvent(QPaintEvent *Event)
             Hit.Rect=QRectF(W-ARROW_W-4,AY-2,ARROW_W+4,ARROW_H+4);
             Hit.Link=r;
             Hit.FromLeft=false;
+            Hit.IsDelete=false;
+            Arrows.push_back(Hit);
+        }
+        /* The left side is missing the lines: delete them from the right */
+        if(RightEditable && L.StartA==L.EndA && L.StartB!=L.EndB)
+        {
+            AY=F0+1;
+            Painter.drawPixmap(QPointF(1,AY),DeleteRight);
+            Hit.Rect=QRectF(0,AY-2,ARROW_W+4,ARROW_H+4);
+            Hit.Link=r;
+            Hit.FromLeft=false;
+            Hit.IsDelete=true;
+            Arrows.push_back(Hit);
+        }
+        /* The right side is missing the lines: delete them from the left */
+        if(LeftEditable && L.StartB==L.EndB && L.StartA!=L.EndA)
+        {
+            AY=T0+1;
+            Painter.drawPixmap(QPointF(W-1-ARROW_W,AY),DeleteLeft);
+            Hit.Rect=QRectF(W-ARROW_W-4,AY-2,ARROW_W+4,ARROW_H+4);
+            Hit.Link=r;
+            Hit.FromLeft=true;
+            Hit.IsDelete=true;
             Arrows.push_back(Hit);
         }
     }
@@ -351,7 +384,7 @@ void QTFDLinkMap::SendAction(const struct ArrowHit &Hit,int Action)
  *    Event [I] -- The mouse event
  *
  * FUNCTION:
- *    Handles clicks on the arrows.
+ *    Handles clicks on the arrows and the delete buttons.
  *
  * RETURNS:
  *    NONE
@@ -380,11 +413,21 @@ void QTFDLinkMap::mousePressEvent(QMouseEvent *Event)
 
         if(Event->button()==Qt::RightButton)
         {
-            Replace=Menu.addAction("Replace");
+            /* There is nothing to copy from a delete button's side */
+            Replace=nullptr;
+            CopyUp=nullptr;
+            CopyDown=nullptr;
+            if(!Arrows[r].IsDelete)
+                Replace=Menu.addAction("Replace");
             Delete=Menu.addAction("Delete");
-            CopyUp=Menu.addAction("Copy Above");
-            CopyDown=Menu.addAction("Copy Below");
+            if(!Arrows[r].IsDelete)
+            {
+                CopyUp=Menu.addAction("Copy Above");
+                CopyDown=Menu.addAction("Copy Below");
+            }
             Picked=Menu.exec(Event->globalPosition().toPoint());
+            if(Picked==nullptr)
+                return;
             if(Picked==Replace)
                 SendAction(Arrows[r],e_UIChunkAction_Replace);
             else if(Picked==Delete)
@@ -397,7 +440,9 @@ void QTFDLinkMap::mousePressEvent(QMouseEvent *Event)
         }
 
         Mods=Event->modifiers();
-        if((Mods&Qt::ControlModifier) && (Mods&Qt::ShiftModifier))
+        if(Arrows[r].IsDelete)
+            Action=e_UIChunkAction_Delete;
+        else if((Mods&Qt::ControlModifier) && (Mods&Qt::ShiftModifier))
             Action=e_UIChunkAction_CopyDown;
         else if(Mods&Qt::ControlModifier)
             Action=e_UIChunkAction_CopyUp;
@@ -503,7 +548,8 @@ void QTFDLinkMap::mouseDoubleClickEvent(QMouseEvent *Event)
  *    Pos [I] -- The position in the link map
  *
  * FUNCTION:
- *    Finds the arrow under a point.
+ *    Finds the arrow (or delete button) under a point.  If they overlap
+ *    (tiny fonts) it's the one drawn on top.
  *
  * RETURNS:
  *    The index into 'Arrows' or -1 if the point isn't on an arrow.
@@ -513,11 +559,11 @@ void QTFDLinkMap::mouseDoubleClickEvent(QMouseEvent *Event)
  ******************************************************************************/
 int QTFDLinkMap::ArrowAt(const QPointF &Pos)
 {
-    unsigned int r;
+    int r;
 
-    for(r=0;r<Arrows.size();r++)
+    for(r=(int)Arrows.size()-1;r>=0;r--)
         if(Arrows[r].Rect.contains(Pos))
-            return (int)r;
+            return r;
     return -1;
 }
 

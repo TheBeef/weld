@@ -8,7 +8,9 @@
  * FILE DESCRIPTION:
  *    This file has the link map widget that sits between two text panes.
  *    It draws curved bands joining matching chunks and arrow buttons that
- *    push a chunk from one side to the other.
+ *    push a chunk from one side to the other.  When a chunk only exists on
+ *    one side, the side that is missing it gets a delete button that
+ *    removes the chunk from the other side.
  *
  *    The link map is also the divider between the panes: it is the
  *    QSplitterHandle of a QTFDSplitter.  Dragging it (anywhere but on an
@@ -74,7 +76,8 @@ class QTFDLinkMap : public QSplitterHandle
         {
             QRectF Rect;
             int Link;
-            bool FromLeft;
+            bool FromLeft;      // The chunk acted on is in the left pane
+            bool IsDelete;      // A delete button (it can only delete)
         };
 
         QTFDTextEdit *Left;

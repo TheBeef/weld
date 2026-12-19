@@ -8,6 +8,8 @@
 
     copy_arrow.png is the arrow drawn on the link map to copy a change
     (it points right, and is mirrored for right to left).
+    copy_arrow_del.png is the same but for the side that is missing the
+    lines (it deletes them from the other side).
 
     weld/ holds the Weld program icon.  The .png and .ico files are made
     from weld.svg (48 pixels and up) and weld_small.svg (under 48 pixels).
@@ -18,6 +20,7 @@
 <RCC version="1.0">
 <qresource prefix="/">
     <file>copy_arrow.png</file>
+    <file>copy_arrow_del.png</file>
     <file>silk/add.png</file>
     <file>silk/application_tile_horizontal.png</file>
     <file>silk/arrow_down.png</file>
