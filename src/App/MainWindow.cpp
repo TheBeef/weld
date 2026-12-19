@@ -32,11 +32,13 @@
 #include "Settings/Settings.h"
 #include "UI/UIDialogs.h"
 #include "UI/UISystem.h"
+#include "Version.h"
 #include "VC/VC.h"
 #include <algorithm>
 
 /*** DEFINES                  ***/
 #define APP_NAME            "Weld"
+#define WIN_TITLE_NAME      APP_NAME " " WELD_VERSION_STR_MIN
 
 /*** MACROS                   ***/
 
@@ -173,7 +175,7 @@ bool MainWindow::Init(void)
     UIWin=UIMW_AllocMainWindow((uintptr_t)this);
     if(UIWin==NULL)
         return false;
-    UIMW_SetTitle(UIWin,APP_NAME);
+    UIMW_SetTitle(UIWin,WIN_TITLE_NAME);
     UIMW_SetGeometry(UIWin,g_Settings.WindowWidth,g_Settings.WindowHeight,
             g_Settings.WindowMaximized);
     RebuildFilterMenus();
@@ -606,11 +608,11 @@ bool MainWindow::HandleEvent(const struct UIMWEvent *Event)
             {
                 CurrentDoc->Activated();
                 UIMW_SetTitle(UIWin,(CurrentDoc->GetLabel()+" - "+
-                        APP_NAME).c_str());
+                        WIN_TITLE_NAME).c_str());
             }
             else
             {
-                UIMW_SetTitle(UIWin,APP_NAME);
+                UIMW_SetTitle(UIWin,WIN_TITLE_NAME);
             }
             UpdateCmdStates();
         break;
@@ -951,7 +953,7 @@ void MainWindow::UpdateTabLabel(Doc *D)
             D->GetToolTip().c_str());
     if(D==CurrentDoc)
     {
-        UIMW_SetTitle(UIWin,(D->GetLabel()+" - "+APP_NAME).c_str());
+        UIMW_SetTitle(UIWin,(D->GetLabel()+" - "+WIN_TITLE_NAME).c_str());
     }
 }
 
@@ -1054,7 +1056,7 @@ void MainWindow::CloseDoc(Doc *D)
         }
     }
     if(Docs.empty())
-        UIMW_SetTitle(UIWin,APP_NAME);
+        UIMW_SetTitle(UIWin,WIN_TITLE_NAME);
     UpdateCmdStates();
 }
 
