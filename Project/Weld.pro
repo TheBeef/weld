@@ -108,6 +108,8 @@ win32 {
     LIBS += -lshell32 -lole32 -luuid
     # Use the wide (W) versions of the Windows API
     DEFINES += UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+    # The icon for weld.exe (Explorer, shortcuts, and the installer)
+    RC_ICONS = ../src/UI/QT/Icons/weld/weld.ico
 }
 
 #### GUI API (framework independent headers) ####

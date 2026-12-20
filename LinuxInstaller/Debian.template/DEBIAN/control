@@ -1,0 +1,15 @@
+Package: weld
+Version: @VERSION@-1
+Section: devel
+Priority: optional
+Architecture: amd64
+Depends: @DEPENDS@, qt6-qpa-plugins
+Suggests: git, subversion, mercurial
+Maintainer: Paul Hutchinson <paul@weldmerge.org>
+Homepage: https://github.com/TheBeef/Weld
+Description: Visual diff and merge tool
+ Weld compares files, folders, and version controlled projects.  It does 2 and
+ 3 way file comparisons (with merging), 2 and 3 way folder comparisons, and
+ works with Git, Mercurial, Subversion, Bazaar, Darcs, and CVS.
+ .
+ Weld is a C++ / Qt port of Meld and takes the same command line options.

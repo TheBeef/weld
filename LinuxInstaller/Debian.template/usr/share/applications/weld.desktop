@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Weld
+GenericName=Diff and Merge Tool
+Comment=Compare and merge files and folders
+Exec=weld %F
+Icon=weld
+Categories=Development;
+Terminal=false
+Type=Application
+Keywords=diff;merge;compare;meld;
+StartupWMClass=weld

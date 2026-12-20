@@ -39,6 +39,12 @@
 /* How many random names we try before giving up making a temp file */
 #define TEMP_FILE_TRIES                 100
 
+/* If this file is next to weld.exe then we are the portable version */
+#define PORTABLE_FILENAME               "Portable.cfg"
+
+/* The longest path Windows supports (in wchar_t's) */
+#define MAX_LONG_PATH                   32768
+
 /*** MACROS                   ***/
 
 /*** TYPE DEFINITIONS         ***/
@@ -47,6 +53,7 @@
 static bool DoStat(const std::string &Path,OSStatInfo &Info,bool FollowLinks);
 static int64_t FileTimeToUnixNS(const FILETIME &FT);
 static std::string GetEnvUTF8(const wchar_t *Name);
+static std::string GetPortableDir(void);
 
 /*** VARIABLE DEFINITIONS     ***/
 
@@ -447,15 +454,22 @@ std::string OS_MakeTempFile(const std::string &Prefix,
  *    Gets the directory where we keep our settings (%APPDATA%/weld).  The
  *    directory is made if needed.
  *
+ *    The portable version keeps its settings in the directory weld.exe is
+ *    in instead.
+ *
  * RETURNS:
  *    The config directory.
  *
  * SEE ALSO:
- *
+ *    GetPortableDir()
  ******************************************************************************/
 std::string OS_GetConfigDir(void)
 {
     std::string Dir;
+
+    Dir=GetPortableDir();
+    if(!Dir.empty())
+        return Dir;
 
     Dir=GetEnvUTF8(L"APPDATA");
     if(Dir.empty())
@@ -527,6 +541,46 @@ static std::string GetEnvUTF8(const wchar_t *Name)
     Len=GetEnvironmentVariableW(Name,&Value[0],Len);
     Value.resize(Len);
     return OS_PathStr(OS_Path(Win_WideToUTF8(Value)));
+}
+
+/*******************************************************************************
+ * NAME:
+ *    GetPortableDir
+ *
+ * SYNOPSIS:
+ *    static std::string GetPortableDir(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Checks if this is the portable version (there is a "Portable.cfg" file
+ *    in the same directory as weld.exe) and gets the directory weld.exe is
+ *    in.
+ *
+ * RETURNS:
+ *    The directory weld.exe is in, or "" if this isn't the portable version.
+ *
+ * SEE ALSO:
+ *    OS_GetConfigDir()
+ ******************************************************************************/
+static std::string GetPortableDir(void)
+{
+    OSStatInfo Info;
+    std::wstring ExeName;
+    std::string Dir;
+    DWORD Len;
+
+    ExeName.resize(MAX_LONG_PATH);
+    Len=GetModuleFileNameW(NULL,&ExeName[0],(DWORD)ExeName.size());
+    if(Len==0 || Len>=ExeName.size())
+        return "";
+    ExeName.resize(Len);
+
+    Dir=OS_DirName(Win_WideToUTF8(ExeName));
+    if(!OS_Stat(Dir+"/" PORTABLE_FILENAME,Info) || !Info.IsReg)
+        return "";
+    return Dir;
 }
 
 /*******************************************************************************
