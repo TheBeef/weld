@@ -144,6 +144,7 @@ static const struct CmdActionMap m_CmdActionMap[]=
     {e_Cmd_VCUnstage,"act_VCUnstage"},
     {e_Cmd_PrevTab,"act_PrevTab"},
     {e_Cmd_NextTab,"act_NextTab"},
+    {e_Cmd_NewVersionCheck,"act_NewVersionCheck"},
     {e_Cmd_About,"act_About"},
 };
 

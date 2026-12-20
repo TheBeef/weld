@@ -37,6 +37,7 @@ HEADERS += \
     ../src/App/App.h \
     ../src/App/Dialogs/Dialog_Commit.h \
     ../src/App/Dialogs/Dialog_NewDiff.h \
+    ../src/App/Dialogs/Dialog_NewVersionCheck.h \
     ../src/App/Dialogs/Dialog_Patch.h \
     ../src/App/Dialogs/Dialog_Prefs.h \
     ../src/App/Doc.h \
@@ -45,6 +46,8 @@ HEADERS += \
     ../src/App/MainWindow.h \
     ../src/App/TextFile.h \
     ../src/App/VCView.h \
+    ../src/App/VersionCheckSystem.h \
+    ../src/App/WebRequest.h \
     ../src/Diff/DiffChunk.h \
     ../src/Diff/Differ.h \
     ../src/Diff/Merger.h \
@@ -55,6 +58,7 @@ HEADERS += \
     ../src/Filters/Filters.h \
     ../src/OS/OSFile.h \
     ../src/OS/OSProcess.h \
+    ../src/OS/OSSocket.h \
     ../src/Session/Session.h \
     ../src/Settings/Settings.h \
     ../src/VC/VC.h
@@ -63,6 +67,7 @@ SOURCES += \
     ../src/App/App.cpp \
     ../src/App/Dialogs/Dialog_Commit.cpp \
     ../src/App/Dialogs/Dialog_NewDiff.cpp \
+    ../src/App/Dialogs/Dialog_NewVersionCheck.cpp \
     ../src/App/Dialogs/Dialog_Patch.cpp \
     ../src/App/Dialogs/Dialog_Prefs.cpp \
     ../src/App/Doc.cpp \
@@ -71,6 +76,8 @@ SOURCES += \
     ../src/App/MainWindow.cpp \
     ../src/App/TextFile.cpp \
     ../src/App/VCView.cpp \
+    ../src/App/VersionCheckSystem.cpp \
+    ../src/App/WebRequest.cpp \
     ../src/Diff/DiffChunk.cpp \
     ../src/Diff/Differ.cpp \
     ../src/Diff/Merger.cpp \
@@ -94,6 +101,7 @@ unix {
     SOURCES += \
         ../src/OS/POSIX/POSIX_File.cpp \
         ../src/OS/POSIX/POSIX_Process.cpp \
+        ../src/OS/POSIX/POSIX_Socket.cpp \
         ../src/UI/QT/QT_FolderDialog.cpp
 }
 win32 {
@@ -101,11 +109,13 @@ win32 {
     SOURCES += \
         ../src/OS/Win/Win_File.cpp \
         ../src/OS/Win/Win_Process.cpp \
+        ../src/OS/Win/Win_Socket.cpp \
         ../src/OS/Win/Win_Str.cpp \
         ../src/UI/QT/Win/QT_Win_FolderDialog.cpp
     # shell32: CommandLineToArgvW(), SHCreateItemFromParsingName()
     # ole32/uuid: the Windows folder dialog (COM)
-    LIBS += -lshell32 -lole32 -luuid
+    # ws2_32: sockets (the new version check)
+    LIBS += -lshell32 -lole32 -luuid -lws2_32
     # Use the wide (W) versions of the Windows API
     DEFINES += UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
     # The icon for weld.exe (Explorer, shortcuts, and the installer)
@@ -123,6 +133,7 @@ HEADERS += \
     ../src/UI/UIMainWindow.h \
     ../src/UI/UIMessageBar.h \
     ../src/UI/UINewDiffDialog.h \
+    ../src/UI/UINewVersionCheckDialog.h \
     ../src/UI/UIPatchDialog.h \
     ../src/UI/UIPrefsDialog.h \
     ../src/UI/UISystem.h \
@@ -144,6 +155,7 @@ HEADERS += \
     ../src/UI/QT/QT_MainWindow.h \
     ../src/UI/QT/QT_MessageBar.h \
     ../src/UI/QT/QT_NewDiffDialog.h \
+    ../src/UI/QT/QT_NewVersionCheckDialog.h \
     ../src/UI/QT/QT_PatchDialog.h \
     ../src/UI/QT/QT_PrefsDialog.h \
     ../src/UI/QT/QT_VCView.h
@@ -164,6 +176,7 @@ SOURCES += \
     ../src/UI/QT/QT_MainWindow.cpp \
     ../src/UI/QT/QT_MessageBar.cpp \
     ../src/UI/QT/QT_NewDiffDialog.cpp \
+    ../src/UI/QT/QT_NewVersionCheckDialog.cpp \
     ../src/UI/QT/QT_PatchDialog.cpp \
     ../src/UI/QT/QT_PrefsDialog.cpp \
     ../src/UI/QT/QT_System.cpp \
@@ -175,6 +188,7 @@ FORMS += \
     ../src/UI/QT/Forms/FileDiffView.ui \
     ../src/UI/QT/Forms/MainWindow.ui \
     ../src/UI/QT/Forms/NewDiffDialog.ui \
+    ../src/UI/QT/Forms/NewVersionCheckDialog.ui \
     ../src/UI/QT/Forms/PatchDialog.ui \
     ../src/UI/QT/Forms/PrefsDialog.ui \
     ../src/UI/QT/Forms/VCView.ui

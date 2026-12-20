@@ -47,6 +47,17 @@ typedef enum
     e_MergeOrderMAX
 } e_MergeOrderType;
 
+/* When to check the web site for a new version of Weld */
+typedef enum
+{
+    e_NewVersionCheck_Manual=0,
+    e_NewVersionCheck_OnStartup,
+    e_NewVersionCheck_Day,
+    e_NewVersionCheck_Month,
+    e_NewVersionCheck_Year,
+    e_NewVersionCheckMAX        // Not set (we haven't asked the user yet)
+} e_NewVersionCheckType;
+
 struct Settings
 {
     /* Window */
@@ -101,6 +112,9 @@ struct Settings
     /* Filters */
     std::vector<FilterDef> FilenameFilters;
     std::vector<FilterDef> TextFilters;
+
+    /* New version check */
+    e_NewVersionCheckType NewVersionCheck;
 };
 
 /***  CLASS DEFINITIONS                ***/

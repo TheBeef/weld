@@ -21,6 +21,7 @@
 
 /*** HEADER FILES TO INCLUDE  ***/
 #include "App/Dialogs/Dialog_Prefs.h"
+#include "App/Dialogs/Dialog_NewVersionCheck.h"
 #include "Filters/Filters.h"
 #include "UI/UIPrefsDialog.h"
 #include <string>
@@ -39,6 +40,12 @@ struct PrefsCheckbox
     bool Settings::*Setting;
 };
 
+struct PrefsNewVersionRadioBttn
+{
+    e_UIPRD_RadioBttnType BttnID;
+    e_NewVersionCheckType Setting;
+};
+
 /*** FUNCTION PROTOTYPES      ***/
 static void PRD_RethinkGUI(void);
 static void PRD_AddNewFilter(e_UIPRD_FilterTableType Table);
@@ -51,6 +58,8 @@ static void PRD_TableToFilters(e_UIPRD_FilterTableType Table,
         std::vector<FilterDef> &Filters);
 
 /*** VARIABLE DEFINITIONS     ***/
+static t_UIMainWindow *m_PRD_Win;       // The window the dialog is open over
+
 /* The setting each checkbox changes */
 static const struct PrefsCheckbox m_PRD_Checkboxes[]=
 {
@@ -73,6 +82,16 @@ static const struct PrefsCheckbox m_PRD_Checkboxes[]=
     {e_UIPRD_Checkbox_BreakCommitMessage,&Settings::VCBreakCommitMessage},
 };
 
+/* The new version check setting for each radio button */
+static const struct PrefsNewVersionRadioBttn m_PRD_NewVersionRadioBttns[]=
+{
+    {e_UIPRD_RadioBttn_NewVersion_Never,e_NewVersionCheck_Manual},
+    {e_UIPRD_RadioBttn_NewVersion_OnStartup,e_NewVersionCheck_OnStartup},
+    {e_UIPRD_RadioBttn_NewVersion_Daily,e_NewVersionCheck_Day},
+    {e_UIPRD_RadioBttn_NewVersion_Monthly,e_NewVersionCheck_Month},
+    {e_UIPRD_RadioBttn_NewVersion_Yearly,e_NewVersionCheck_Year},
+};
+
 /* The values for the timestamp resolution combo box (in ns).  Must be in
    the same order as the items in the UI. */
 static const int m_PRD_TimeResolutions[TIME_RESOLUTION_COUNT]=
@@ -89,12 +108,14 @@ static const int m_PRD_TimeResolutions[TIME_RESOLUTION_COUNT]=
  *    RunPrefsDialog
  *
  * SYNOPSIS:
- *    bool RunPrefsDialog(t_UIMainWindow *Win,struct Settings &Prefs);
+ *    bool RunPrefsDialog(t_UIMainWindow *Win,struct Settings &Prefs,
+ *          e_UIPRD_PageType Page);
  *
  * PARAMETERS:
  *    Win [I] -- The parent window
  *    Prefs [I/O] -- The settings to edit.  Only changed if the user presses
  *                   OK.
+ *    Page [I] -- The page to open the dialog to
  *
  * FUNCTION:
  *    Shows the preferences dialog.
@@ -106,21 +127,25 @@ static const int m_PRD_TimeResolutions[TIME_RESOLUTION_COUNT]=
  * SEE ALSO:
  *    PRD_Event()
  ******************************************************************************/
-bool RunPrefsDialog(t_UIMainWindow *Win,struct Settings &Prefs)
+bool RunPrefsDialog(t_UIMainWindow *Win,struct Settings &Prefs,
+        e_UIPRD_PageType Page)
 {
     bool RetValue;
 
     if(!UIAlloc_PrefsDialog(Win))
         return false;
+    m_PRD_Win=Win;
 
     PRD_SetSettingsGUI(Prefs);
     PRD_RethinkGUI();
+    UIPRD_ShowPage(Page);
 
     RetValue=UIShow_PrefsDialog();
     if(RetValue)
         PRD_GetSettingsFromGUI(Prefs);
 
     UIFree_PrefsDialog();
+    m_PRD_Win=NULL;
 
     return RetValue;
 }
@@ -163,6 +188,9 @@ bool PRD_Event(const struct PRDEvent *Event)
                 break;
                 case e_UIPRD_Button_TextFilterRemove:
                     PRD_RemoveSelectedFilter(e_UIPRD_FilterTable_Text);
+                break;
+                case e_UIPRD_Button_NewVersionCheckNow:
+                    RunNewVersionCheckDialog(m_PRD_Win,false);
                 break;
                 case e_UIPRD_ButtonMAX:
                 default:
@@ -276,6 +304,7 @@ static void PRD_RemoveSelectedFilter(e_UIPRD_FilterTableType Table)
  ******************************************************************************/
 static void PRD_SetSettingsGUI(const struct Settings &Prefs)
 {
+    e_NewVersionCheckType NewVersionCheck;
     std::string Family;
     unsigned int r;
     int Size;
@@ -319,6 +348,20 @@ static void PRD_SetSettingsGUI(const struct Settings &Prefs)
     /* Filters */
     PRD_FiltersToTable(e_UIPRD_FilterTable_File,Prefs.FilenameFilters);
     PRD_FiltersToTable(e_UIPRD_FilterTable_Text,Prefs.TextFilters);
+
+    /* New version check.  If it hasn't been set then the user has just said
+       they want automatic checks, so start on something other than never. */
+    NewVersionCheck=Prefs.NewVersionCheck;
+    if(NewVersionCheck==e_NewVersionCheckMAX)
+        NewVersionCheck=e_NewVersionCheck_Month;
+    for(r=0;r<e_UIPRD_RadioBttnMAX;r++)
+    {
+        if(m_PRD_NewVersionRadioBttns[r].Setting==NewVersionCheck)
+        {
+            UISelectRadioBttn(UIPRD_GetRadioBttn(
+                    m_PRD_NewVersionRadioBttns[r].BttnID));
+        }
+    }
 }
 
 static void PRD_GetSettingsFromGUI(struct Settings &Prefs)
@@ -360,6 +403,16 @@ static void PRD_GetSettingsFromGUI(struct Settings &Prefs)
     /* Filters */
     PRD_TableToFilters(e_UIPRD_FilterTable_File,Prefs.FilenameFilters);
     PRD_TableToFilters(e_UIPRD_FilterTable_Text,Prefs.TextFilters);
+
+    /* New version check */
+    for(r=0;r<e_UIPRD_RadioBttnMAX;r++)
+    {
+        if(UIIsRadioBttnSelected(UIPRD_GetRadioBttn(
+                m_PRD_NewVersionRadioBttns[r].BttnID)))
+        {
+            Prefs.NewVersionCheck=m_PRD_NewVersionRadioBttns[r].Setting;
+        }
+    }
 }
 
 /*******************************************************************************

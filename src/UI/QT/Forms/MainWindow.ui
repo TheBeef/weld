@@ -173,6 +173,8 @@
    </widget>
    <widget class="QMenu" name="menuHelp">
     <property name="title"><string>&amp;Help</string></property>
+    <addaction name="act_NewVersionCheck"/>
+    <addaction name="separator"/>
     <addaction name="act_About"/>
    </widget>
    <addaction name="menuFile"/>
@@ -886,6 +888,9 @@
      <normaloff>:/silk/resultset_next.png</normaloff>:/silk/resultset_next.png</iconset>
    </property>
    <property name="shortcut"><string>Ctrl+PgDown</string></property>
+  </action>
+  <action name="act_NewVersionCheck">
+   <property name="text"><string>&amp;Check for New Version...</string></property>
   </action>
   <action name="act_About">
    <property name="text"><string>&amp;About Weld</string></property>

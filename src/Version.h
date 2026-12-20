@@ -90,7 +90,7 @@
 
 /***  DEFINES                          ***/
 #define WELD_VERSION_MAJOR              0
-#define WELD_VERSION_MINOR              0
+#define WELD_VERSION_MINOR              1
 #define WELD_VERSION_REV                0
 #define WELD_VERSION_PATCH              0
 

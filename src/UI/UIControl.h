@@ -69,6 +69,7 @@ typedef struct UITextInput t_UITextInputCtrl;
 
 /***  EXTERNAL FUNCTION PROTOTYPES     ***/
 /* Button */
+void UIEnableButton(t_UIButtonCtrl *Bttn,bool Enable);
 void UIMakeButtonVisible(t_UIButtonCtrl *Bttn,bool Visible);
 
 /* Checkbox */
@@ -100,6 +101,7 @@ void UISetNumberInputCtrlValue(t_UINumberInputCtrl *NumberInput,int Value);
 int UIGetNumberInputCtrlValue(t_UINumberInputCtrl *NumberInput);
 
 /* RadioBttn */
+void UISelectRadioBttn(t_UIRadioBttnCtrl *RadioBttn);
 bool UIIsRadioBttnSelected(t_UIRadioBttnCtrl *RadioBttn);
 
 /* TabCtrl */

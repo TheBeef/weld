@@ -71,6 +71,31 @@ static QWidget *ToWidget(t_Ctrl *Ctrl)
 
 /*******************************************************************************
  * NAME:
+ *    UIEnableButton
+ *
+ * SYNOPSIS:
+ *    void UIEnableButton(t_UIButtonCtrl *Bttn,bool Enable);
+ *
+ * PARAMETERS:
+ *    Bttn [I] -- The button
+ *    Enable [I] -- Let the user press the button
+ *
+ * FUNCTION:
+ *    Enables / disables a button.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+void UIEnableButton(t_UIButtonCtrl *Bttn,bool Enable)
+{
+    ToWidget(Bttn)->setEnabled(Enable);
+}
+
+/*******************************************************************************
+ * NAME:
  *    UIMakeButtonVisible
  *
  * SYNOPSIS:
@@ -122,6 +147,7 @@ void UIMakeTextCtrlVisible(t_UITextInputCtrl *TextInput,bool Visible)
  * SYNOPSIS:
  *    void UICheckCheckbox(t_UICheckboxCtrl *Checkbox,bool Checked);
  *    bool UIGetCheckboxCheckStatus(t_UICheckboxCtrl *Checkbox);
+ *    void UISelectRadioBttn(t_UIRadioBttnCtrl *RadioBttn);
  *    bool UIIsRadioBttnSelected(t_UIRadioBttnCtrl *RadioBttn);
  *
  * PARAMETERS:
@@ -147,6 +173,11 @@ void UICheckCheckbox(t_UICheckboxCtrl *Checkbox,bool Checked)
 bool UIGetCheckboxCheckStatus(t_UICheckboxCtrl *Checkbox)
 {
     return static_cast<QCheckBox *>(ToWidget(Checkbox))->isChecked();
+}
+
+void UISelectRadioBttn(t_UIRadioBttnCtrl *RadioBttn)
+{
+    static_cast<QRadioButton *>(ToWidget(RadioBttn))->setChecked(true);
 }
 
 bool UIIsRadioBttnSelected(t_UIRadioBttnCtrl *RadioBttn)

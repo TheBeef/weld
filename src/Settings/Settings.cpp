@@ -33,6 +33,7 @@
 #define KEY_FILENAME_FILTER         "FilenameFilter"
 #define KEY_TEXT_FILTER             "TextFilter"
 #define KEY_DETECT_ENCODING         "DetectEncoding"
+#define KEY_NEW_VERSION_CHECK       "NewVersionCheck"
 
 /*** MACROS                   ***/
 
@@ -62,6 +63,8 @@ static std::string FilterToString(const FilterDef &Filter);
 static bool FilterFromString(const std::string &Str,FilterDef &Filter);
 static void AddFilter(std::vector<FilterDef> &List,const char *Label,
         bool Active,const char *Pattern);
+static e_NewVersionCheckType NewVersionCheckFromString(
+        const std::string &Str);
 
 /*** VARIABLE DEFINITIONS     ***/
 struct Settings g_Settings;
@@ -109,6 +112,17 @@ static const struct SettingEntry m_SettingsTable[]=
     BOOL_SETTING(VCShowNormal),
     BOOL_SETTING(VCShowUnversioned),
     BOOL_SETTING(VCShowIgnored),
+};
+
+/* How NewVersionCheck is stored in the settings file.  Must be in the same
+   order as e_NewVersionCheckType. */
+static const char *m_NewVersionCheckNames[e_NewVersionCheckMAX]=
+{
+    "Manual",
+    "OnStartup",
+    "Day",
+    "Month",
+    "Year",
 };
 
 /*******************************************************************************
@@ -201,6 +215,8 @@ void SetDefaultSettings(struct Settings &S)
     AddFilter(S.TextFilters,"Leading Whitespace",false,"^[ \\t\\r\\f\\v]*");
     AddFilter(S.TextFilters,"Trailing Whitespace",false,"[ \\t\\r\\f\\v]*$");
     AddFilter(S.TextFilters,"Script Comment",false,"#.*");
+
+    S.NewVersionCheck=e_NewVersionCheckMAX;
 }
 
 /*******************************************************************************
@@ -286,6 +302,11 @@ bool LoadSettings(void)
                     e_MergeOrder_RemoteMergeLocal;
             continue;
         }
+        if(Key==KEY_NEW_VERSION_CHECK)
+        {
+            g_Settings.NewVersionCheck=NewVersionCheckFromString(Value);
+            continue;
+        }
 
         for(r=0;r<sizeof(m_SettingsTable)/sizeof(m_SettingsTable[0]);r++)
         {
@@ -364,6 +385,11 @@ bool SaveSettings(void)
     Out<<"VCMergeFileOrder="<<
             (g_Settings.VCMergeFileOrder==e_MergeOrder_LocalMergeRemote?
             "local-merge-remote":"remote-merge-local")<<"\n";
+    if(g_Settings.NewVersionCheck<e_NewVersionCheckMAX)
+    {
+        Out<<KEY_NEW_VERSION_CHECK<<"="<<
+                m_NewVersionCheckNames[g_Settings.NewVersionCheck]<<"\n";
+    }
     for(r=0;r<g_Settings.DetectEncodings.size();r++)
     {
         Out<<KEY_DETECT_ENCODING<<"="<<
@@ -604,6 +630,38 @@ static void AddFilter(std::vector<FilterDef> &List,const char *Label,
     F.Active=Active;
     F.Pattern=Pattern;
     List.push_back(F);
+}
+
+/*******************************************************************************
+ * NAME:
+ *    NewVersionCheckFromString
+ *
+ * SYNOPSIS:
+ *    static e_NewVersionCheckType NewVersionCheckFromString(
+ *          const std::string &Str);
+ *
+ * PARAMETERS:
+ *    Str [I] -- The value from the settings file
+ *
+ * FUNCTION:
+ *    Converts the new version check setting from how it is stored in the
+ *    settings file.
+ *
+ * RETURNS:
+ *    The setting or e_NewVersionCheckMAX (not set) if the value is unknown.
+ *
+ * SEE ALSO:
+ *    LoadSettings()
+ ******************************************************************************/
+static e_NewVersionCheckType NewVersionCheckFromString(
+        const std::string &Str)
+{
+    int r;
+
+    for(r=0;r<e_NewVersionCheckMAX;r++)
+        if(Str==m_NewVersionCheckNames[r])
+            return (e_NewVersionCheckType)r;
+    return e_NewVersionCheckMAX;
 }
 
 /*******************************************************************************

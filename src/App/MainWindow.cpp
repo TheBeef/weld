@@ -24,9 +24,11 @@
 /*** HEADER FILES TO INCLUDE  ***/
 #include "App/MainWindow.h"
 #include "App/Dialogs/Dialog_NewDiff.h"
+#include "App/Dialogs/Dialog_NewVersionCheck.h"
 #include "App/Dialogs/Dialog_Prefs.h"
 #include "App/DirDiff.h"
 #include "App/FileDiff.h"
+#include "App/VersionCheckSystem.h"
 #include "App/VCView.h"
 #include "DirCompare/DirCompare.h"
 #include "OS/OSFile.h"
@@ -64,6 +66,7 @@ static const e_CmdType m_GlobalCmds[]=
     e_Cmd_HighlightCurrentLine,
     e_Cmd_WrapLines,
     e_Cmd_LockScrolling,
+    e_Cmd_NewVersionCheck,
     e_Cmd_About,
 };
 
@@ -682,7 +685,7 @@ bool MainWindow::HandleGlobalCmd(e_CmdType Cmd)
                 CloseDoc(CurrentDoc);
         break;
         case e_Cmd_Preferences:
-            DoPreferences();
+            DoPreferences(e_UIPRD_Page_Editor);
         break;
         case e_Cmd_ShowToolbar:
             ShowToolbar=!ShowToolbar;
@@ -730,6 +733,9 @@ bool MainWindow::HandleGlobalCmd(e_CmdType Cmd)
         case e_Cmd_NextTab:
             UIMW_SwitchTab(UIWin,1);
         break;
+        case e_Cmd_NewVersionCheck:
+            RunNewVersionCheckDialog(UIWin,false);
+        break;
         case e_Cmd_About:
             UIShowAboutDialog(UIWin);
         break;
@@ -744,10 +750,10 @@ bool MainWindow::HandleGlobalCmd(e_CmdType Cmd)
  *    MainWindow::DoPreferences
  *
  * SYNOPSIS:
- *    void MainWindow::DoPreferences(void);
+ *    void MainWindow::DoPreferences(e_UIPRD_PageType Page);
  *
  * PARAMETERS:
- *    NONE
+ *    Page [I] -- The page to open the dialog to
  *
  * FUNCTION:
  *    Shows the preferences dialog and applies the changes.
@@ -758,17 +764,18 @@ bool MainWindow::HandleGlobalCmd(e_CmdType Cmd)
  * SEE ALSO:
  *
  ******************************************************************************/
-void MainWindow::DoPreferences(void)
+void MainWindow::DoPreferences(e_UIPRD_PageType Page)
 {
     struct Settings NewSettings;
     unsigned int What;
 
     NewSettings=g_Settings;
-    if(!RunPrefsDialog(UIWin,NewSettings))
+    if(!RunPrefsDialog(UIWin,NewSettings,Page))
         return;
     What=SettingsDifferences(g_Settings,NewSettings);
     g_Settings=NewSettings;
     SaveSettings();
+    NewVersionCheck_ApplySettings();
     if(What!=0)
         ApplySettingsToAll(What);
 }

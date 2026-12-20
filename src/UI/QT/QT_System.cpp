@@ -29,6 +29,7 @@
 #include <QFileDialog>
 #include <QInputDialog>
 #include <QMessageBox>
+#include <QSysInfo>
 #include <QTimer>
 #include <QUrl>
 
@@ -378,8 +379,9 @@ t_UITimer *UIAllocTimer(t_UITimerCallback Callback,uintptr_t UserData)
 
 void UIFreeTimer(t_UITimer *Timer)
 {
+    /* Let Qt free it later because we may be in the timer's callback */
     Timer->Timer->stop();
-    delete Timer->Timer;
+    Timer->Timer->deleteLater();
     delete Timer;
 }
 
@@ -510,4 +512,39 @@ void UIQuitApplication(void)
 std::string UIGetVersionString(void)
 {
     return std::string("Qt ")+qVersion();
+}
+
+/*******************************************************************************
+ * NAME:
+ *    UIGetOSInfo
+ *
+ * SYNOPSIS:
+ *    e_UIOSType UIGetOSInfo(std::string &Name,std::string &Version);
+ *
+ * PARAMETERS:
+ *    Name [O] -- The name of the OS or distro ("ubuntu", "windows")
+ *    Version [O] -- The version of the OS ("24.04", "11")
+ *
+ * FUNCTION:
+ *    Gets what OS the program is running on.
+ *
+ * RETURNS:
+ *    The type of OS.
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+e_UIOSType UIGetOSInfo(std::string &Name,std::string &Version)
+{
+    QString Kernel;
+
+    Name=QSysInfo::productType().toStdString();
+    Version=QSysInfo::productVersion().toStdString();
+
+    Kernel=QSysInfo::kernelType();
+    if(Kernel=="winnt")
+        return e_UIOS_Windows;
+    if(Kernel=="darwin")
+        return e_UIOS_MacOS;
+    return e_UIOS_Linux;
 }

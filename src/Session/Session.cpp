@@ -35,17 +35,20 @@
 
 /*** MACROS                   ***/
 #define BOOL_SESSION(name)  {#name,e_SessionKind_Bool,&Session::name,\
-        NULL,NULL}
+        NULL,NULL,NULL}
 #define INT_SESSION(name)   {#name,e_SessionKind_Int,NULL,&Session::name,\
-        NULL}
+        NULL,NULL}
+#define INT64_SESSION(name) {#name,e_SessionKind_Int64,NULL,NULL,\
+        &Session::name,NULL}
 #define STR_SESSION(name)   {#name,e_SessionKind_String,NULL,NULL,\
-        &Session::name}
+        NULL,&Session::name}
 
 /*** TYPE DEFINITIONS         ***/
 typedef enum
 {
     e_SessionKind_Bool=0,
     e_SessionKind_Int,
+    e_SessionKind_Int64,
     e_SessionKind_String,
     e_SessionKindMAX
 } e_SessionKindType;
@@ -56,6 +59,7 @@ struct SessionEntry
     e_SessionKindType Kind;
     bool Session::*BoolPtr;
     int Session::*IntPtr;
+    int64_t Session::*Int64Ptr;
     std::string Session::*StrPtr;
 };
 
@@ -74,6 +78,7 @@ static const struct SessionEntry m_SessionTable[]=
     STR_SESSION(NewDiffFolderDir1),
     STR_SESSION(NewDiffFolderDir2),
     STR_SESSION(NewDiffVCDir),
+    INT64_SESSION(NextCheckTime),
 };
 
 /*******************************************************************************
@@ -105,6 +110,7 @@ void SetDefaultSession(struct Session &S)
     S.NewDiffFolderDir1="";
     S.NewDiffFolderDir2="";
     S.NewDiffVCDir="";
+    S.NextCheckTime=0;
 }
 
 /*******************************************************************************
@@ -167,6 +173,9 @@ bool LoadSession(void)
                 case e_SessionKind_Int:
                     g_Session.*(E->IntPtr)=atoi(Value.c_str());
                 break;
+                case e_SessionKind_Int64:
+                    g_Session.*(E->Int64Ptr)=strtoll(Value.c_str(),NULL,10);
+                break;
                 case e_SessionKind_String:
                     g_Session.*(E->StrPtr)=Value;
                 break;
@@ -219,6 +228,9 @@ bool SaveSession(void)
             break;
             case e_SessionKind_Int:
                 Out<<g_Session.*(E->IntPtr);
+            break;
+            case e_SessionKind_Int64:
+                Out<<g_Session.*(E->Int64Ptr);
             break;
             case e_SessionKind_String:
                 Out<<SettingsEscape(g_Session.*(E->StrPtr));

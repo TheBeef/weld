@@ -27,6 +27,7 @@
 /***  HEADER FILES TO INCLUDE          ***/
 #include "App/Doc.h"
 #include "UI/UIMainWindow.h"
+#include "UI/UIPrefsDialog.h"
 #include <string>
 #include <vector>
 
@@ -72,6 +73,7 @@ class MainWindow
         VCView *OpenVCView(const std::string &Path);
         bool OpenPaths(const std::vector<std::string> &Paths);
         void NewComparison(void);
+        void DoPreferences(e_UIPRD_PageType Page);
 
         bool HandleEvent(const struct UIMWEvent *Event);
         void UpdateCmdStates(void);
@@ -92,7 +94,6 @@ class MainWindow
 
         void AddDoc(Doc *D);
         bool HandleGlobalCmd(e_CmdType Cmd);
-        void DoPreferences(void);
         void SaveWindowGeometry(void);
 };
 

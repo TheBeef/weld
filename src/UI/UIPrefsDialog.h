@@ -39,6 +39,7 @@ typedef enum
     e_UIPRD_Button_FileFilterRemove,
     e_UIPRD_Button_TextFilterAdd,
     e_UIPRD_Button_TextFilterRemove,
+    e_UIPRD_Button_NewVersionCheckNow,
     e_UIPRD_ButtonMAX
 } e_UIPRD_ButtonType;
 
@@ -79,6 +80,24 @@ typedef enum
     e_UIPRD_NumberInput_CommitMargin,
     e_UIPRD_NumberInputMAX
 } e_UIPRD_NumberInputType;
+
+typedef enum
+{
+    e_UIPRD_RadioBttn_NewVersion_Never=0,
+    e_UIPRD_RadioBttn_NewVersion_OnStartup,
+    e_UIPRD_RadioBttn_NewVersion_Daily,
+    e_UIPRD_RadioBttn_NewVersion_Monthly,
+    e_UIPRD_RadioBttn_NewVersion_Yearly,
+    e_UIPRD_RadioBttnMAX
+} e_UIPRD_RadioBttnType;
+
+/* The pages the dialog can be opened to */
+typedef enum
+{
+    e_UIPRD_Page_Editor=0,
+    e_UIPRD_Page_NewVersion,
+    e_UIPRD_PageMAX
+} e_UIPRD_PageType;
 
 typedef enum
 {
@@ -134,7 +153,9 @@ void UIFree_PrefsDialog(void);
 t_UICheckboxCtrl *UIPRD_GetCheckbox(e_UIPRD_CheckboxType UIObj);
 t_UIComboBoxCtrl *UIPRD_GetComboBox(e_UIPRD_ComboBoxType UIObj);
 t_UINumberInputCtrl *UIPRD_GetNumberInput(e_UIPRD_NumberInputType UIObj);
+t_UIRadioBttnCtrl *UIPRD_GetRadioBttn(e_UIPRD_RadioBttnType UIObj);
 t_UITextInputCtrl *UIPRD_GetTextInput(e_UIPRD_TextInputType UIObj);
+void UIPRD_ShowPage(e_UIPRD_PageType Page);
 
 /* The font picker */
 void UIPRD_EnableFontFamily(bool Enable);

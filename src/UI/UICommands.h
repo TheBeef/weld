@@ -135,6 +135,7 @@ typedef enum
     e_Cmd_NextTab,
 
     /* Help */
+    e_Cmd_NewVersionCheck,
     e_Cmd_About,
 
     e_CmdMAX

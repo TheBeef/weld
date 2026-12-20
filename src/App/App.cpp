@@ -24,10 +24,12 @@
 /*** HEADER FILES TO INCLUDE  ***/
 #include "App/App.h"
 #include "App/MainWindow.h"
+#include "App/VersionCheckSystem.h"
 #include "OS/OSFile.h"
 #include "OS/OSProcess.h"
 #include "Session/Session.h"
 #include "Settings/Settings.h"
+#include "UI/UISystem.h"
 #include <stdio.h>
 #include <string.h>
 #include <string>
@@ -49,6 +51,7 @@ struct CmdLine
 /*** FUNCTION PROTOTYPES      ***/
 static int ParseCmdLine(int argc,char *argv[],struct CmdLine &Cmd);
 static void PrintUsage(const char *ProgName);
+static void AskAboutNewVersionCheck(void);
 
 /*** VARIABLE DEFINITIONS     ***/
 static MainWindow *m_MainWindow;
@@ -147,6 +150,9 @@ bool AppStart(void)
     }
     m_MainWindow->Show();
 
+    AskAboutNewVersionCheck();
+    InitVersionCheckSystem(m_MainWindow->GetUIWindow());
+
     Opened=false;
     for(d=0;d<Cmd.Diffs.size();d++)
     {
@@ -193,6 +199,7 @@ bool AppStart(void)
  ******************************************************************************/
 void AppShutdown(void)
 {
+    ShutDownVersionCheckSystem();
     delete m_MainWindow;
     m_MainWindow=NULL;
 }
@@ -368,4 +375,49 @@ static void PrintUsage(const char *ProgName)
             "files or folders\n");
     printf("    -h, --help            Show this help\n");
     printf("    --version             Show the version\n");
+}
+
+/*******************************************************************************
+ * NAME:
+ *    AskAboutNewVersionCheck
+ *
+ * SYNOPSIS:
+ *    static void AskAboutNewVersionCheck(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Asks the user if they want to check for new versions automatically.  If
+ *    they do it opens the preferences so they can pick how often.  This is
+ *    only done if they have never been asked (the setting isn't in the
+ *    settings file).
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * NOTES:
+ *    The main window must be open.
+ *
+ * SEE ALSO:
+ *    VersionCheckSystem.cpp/InitVersionCheckSystem()
+ ******************************************************************************/
+static void AskAboutNewVersionCheck(void)
+{
+    if(g_Settings.NewVersionCheck!=e_NewVersionCheckMAX)
+        return;
+
+    if(UIAskYesNo("New Version Check","Do you want Weld to check for new "
+            "versions automatically?"))
+    {
+        m_MainWindow->DoPreferences(e_UIPRD_Page_NewVersion);
+    }
+
+    /* If they said no (or cancelled the preferences) only check when they
+       use the menu.  This also stops us from asking again. */
+    if(g_Settings.NewVersionCheck==e_NewVersionCheckMAX)
+    {
+        g_Settings.NewVersionCheck=e_NewVersionCheck_Manual;
+        SaveSettings();
+    }
 }

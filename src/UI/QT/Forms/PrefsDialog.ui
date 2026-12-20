@@ -148,6 +148,30 @@
        </item>
       </layout>
      </widget>
+     <widget class="QWidget" name="NewVersionTab">
+      <attribute name="title"><string>New Version</string></attribute>
+      <layout class="QVBoxLayout" name="NewVersionLayout">
+       <item>
+        <widget class="QGroupBox" name="NewVersionGroup">
+         <property name="title"><string>Automatically Check for a New Version</string></property>
+         <layout class="QVBoxLayout" name="NewVersionGroupLayout">
+          <item><widget class="QRadioButton" name="NewVersionNever"><property name="text"><string>Never</string></property></widget></item>
+          <item><widget class="QRadioButton" name="NewVersionOnStartup"><property name="text"><string>On startup</string></property></widget></item>
+          <item><widget class="QRadioButton" name="NewVersionDaily"><property name="text"><string>Daily</string></property></widget></item>
+          <item><widget class="QRadioButton" name="NewVersionMonthly"><property name="text"><string>Monthly</string></property></widget></item>
+          <item><widget class="QRadioButton" name="NewVersionYearly"><property name="text"><string>Yearly</string></property></widget></item>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="NewVersionButtons">
+         <item><spacer name="NewVersionButtonsSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property></spacer></item>
+         <item><widget class="QPushButton" name="NewVersionCheckNow"><property name="text"><string>Check &amp;Now...</string></property></widget></item>
+        </layout>
+       </item>
+       <item><spacer name="NewVersionSpacer"><property name="orientation"><enum>Qt::Vertical</enum></property></spacer></item>
+      </layout>
+     </widget>
     </widget>
    </item>
    <item>

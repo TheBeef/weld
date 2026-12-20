@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>NewVersionCheckDialog</class>
+ <widget class="QDialog" name="NewVersionCheckDialog">
+  <property name="geometry"><rect><x>0</x><y>0</y><width>480</width><height>190</height></rect></property>
+  <property name="windowTitle"><string>Version Check</string></property>
+  <layout class="QVBoxLayout" name="MainLayout">
+   <item>
+    <layout class="QGridLayout" name="StepsLayout" columnstretch="0,1">
+     <item row="0" column="0"><widget class="QLabel" name="ConnectMark"><property name="minimumSize"><size><width>25</width><height>0</height></size></property><property name="alignment"><set>Qt::AlignCenter</set></property></widget></item>
+     <item row="0" column="1"><widget class="QLabel" name="ConnectLabel"><property name="text"><string>Connecting to www.weldmerge.org</string></property></widget></item>
+     <item row="1" column="0"><widget class="QLabel" name="ReadingMark"><property name="minimumSize"><size><width>25</width><height>0</height></size></property><property name="alignment"><set>Qt::AlignCenter</set></property></widget></item>
+     <item row="1" column="1"><widget class="QLabel" name="ReadingLabel"><property name="text"><string>Reading the latest version</string></property></widget></item>
+     <item row="2" column="0"><widget class="QLabel" name="CheckMark"><property name="minimumSize"><size><width>25</width><height>0</height></size></property><property name="alignment"><set>Qt::AlignCenter</set></property></widget></item>
+     <item row="2" column="1"><widget class="QLabel" name="CheckLabel"><property name="text"><string>Checking against this version</string></property></widget></item>
+    </layout>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="ResultLayout">
+     <item><widget class="QLabel" name="Result"><property name="font"><font><pointsize>16</pointsize></font></property></widget></item>
+     <item><spacer name="ResultSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property></spacer></item>
+     <item><widget class="QPushButton" name="GotoDownloadPage"><property name="text"><string>Open &amp;Download Page...</string></property><property name="autoDefault"><bool>false</bool></property></widget></item>
+    </layout>
+   </item>
+   <item><spacer name="BottomSpacer"><property name="orientation"><enum>Qt::Vertical</enum></property></spacer></item>
+   <item>
+    <widget class="QDialogButtonBox" name="Buttons">
+     <property name="standardButtons"><set>QDialogButtonBox::Cancel|QDialogButtonBox::Ok</set></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections>
+  <connection><sender>Buttons</sender><signal>accepted()</signal><receiver>NewVersionCheckDialog</receiver><slot>accept()</slot></connection>
+  <connection><sender>Buttons</sender><signal>rejected()</signal><receiver>NewVersionCheckDialog</receiver><slot>reject()</slot></connection>
+ </connections>
+</ui>

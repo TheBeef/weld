@@ -26,6 +26,7 @@
 #define __SESSION_H_
 
 /***  HEADER FILES TO INCLUDE          ***/
+#include <stdint.h>
 #include <string>
 
 /***  DEFINES                          ***/
@@ -43,6 +44,9 @@ struct Session
     std::string NewDiffFolderDir1;      // Folder, middle / right
     std::string NewDiffFolderDir2;      // Folder, right (3 way)
     std::string NewDiffVCDir;           // Version control
+
+    /* New version check */
+    int64_t NextCheckTime;              // When to check next (seconds since the epoch, 0 = not set)
 };
 
 /***  CLASS DEFINITIONS                ***/

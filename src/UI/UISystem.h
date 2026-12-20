@@ -52,6 +52,16 @@ typedef enum
     e_UISaveChoiceMAX
 } e_UISaveChoiceType;
 
+/* These numbers are sent to the version check web site so don't change
+   them */
+typedef enum
+{
+    e_UIOS_Linux=0,             // Linux and any other UNIX
+    e_UIOS_Windows=1,
+    e_UIOS_MacOS=2,
+    e_UIOSMAX
+} e_UIOSType;
+
 /* Opaque handle for a timer */
 struct UITimer;
 typedef struct UITimer t_UITimer;
@@ -88,5 +98,6 @@ void UIBeep(void);
 bool UITextContains(const std::string &Text,const std::string &Find);
 void UIQuitApplication(void);
 std::string UIGetVersionString(void);
+e_UIOSType UIGetOSInfo(std::string &Name,std::string &Version);
 
 #endif   /* end of "#ifndef __UISYSTEM_H_" */

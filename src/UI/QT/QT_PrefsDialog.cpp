@@ -69,6 +69,7 @@ QTPrefsDialog::QTPrefsDialog(QWidget *Parent) : QDialog(Parent),
     ConnectButton(ui->FileFilterRemove,e_UIPRD_Button_FileFilterRemove);
     ConnectButton(ui->TextFilterAdd,e_UIPRD_Button_TextFilterAdd);
     ConnectButton(ui->TextFilterRemove,e_UIPRD_Button_TextFilterRemove);
+    ConnectButton(ui->NewVersionCheckNow,e_UIPRD_Button_NewVersionCheckNow);
 
     ConnectCheckbox(ui->UseSystemFont,e_UIPRD_Checkbox_UseSystemFont);
     ConnectCheckbox(ui->InsertSpaces,e_UIPRD_Checkbox_InsertSpaces);
@@ -273,6 +274,7 @@ bool UIShow_PrefsDialog(void)
  *    t_UICheckboxCtrl *UIPRD_GetCheckbox(e_UIPRD_CheckboxType UIObj);
  *    t_UIComboBoxCtrl *UIPRD_GetComboBox(e_UIPRD_ComboBoxType UIObj);
  *    t_UINumberInputCtrl *UIPRD_GetNumberInput(e_UIPRD_NumberInputType UIObj);
+ *    t_UIRadioBttnCtrl *UIPRD_GetRadioBttn(e_UIPRD_RadioBttnType UIObj);
  *    t_UITextInputCtrl *UIPRD_GetTextInput(e_UIPRD_TextInputType UIObj);
  *
  * PARAMETERS:
@@ -375,6 +377,32 @@ t_UINumberInputCtrl *UIPRD_GetNumberInput(e_UIPRD_NumberInputType UIObj)
             return QTControl<t_UINumberInputCtrl>(
                     m_PrefsDialog->ui->CommitMargin);
         case e_UIPRD_NumberInputMAX:
+        default:
+        break;
+    }
+    return NULL;
+}
+
+t_UIRadioBttnCtrl *UIPRD_GetRadioBttn(e_UIPRD_RadioBttnType UIObj)
+{
+    switch(UIObj)
+    {
+        case e_UIPRD_RadioBttn_NewVersion_Never:
+            return QTControl<t_UIRadioBttnCtrl>(
+                    m_PrefsDialog->ui->NewVersionNever);
+        case e_UIPRD_RadioBttn_NewVersion_OnStartup:
+            return QTControl<t_UIRadioBttnCtrl>(
+                    m_PrefsDialog->ui->NewVersionOnStartup);
+        case e_UIPRD_RadioBttn_NewVersion_Daily:
+            return QTControl<t_UIRadioBttnCtrl>(
+                    m_PrefsDialog->ui->NewVersionDaily);
+        case e_UIPRD_RadioBttn_NewVersion_Monthly:
+            return QTControl<t_UIRadioBttnCtrl>(
+                    m_PrefsDialog->ui->NewVersionMonthly);
+        case e_UIPRD_RadioBttn_NewVersion_Yearly:
+            return QTControl<t_UIRadioBttnCtrl>(
+                    m_PrefsDialog->ui->NewVersionYearly);
+        case e_UIPRD_RadioBttnMAX:
         default:
         break;
     }
@@ -545,4 +573,40 @@ void UIPRD_EditFilterRow(e_UIPRD_FilterTableType Table,int Row)
     QTableWidget *Widget=FilterTable(Table);
 
     Widget->editItem(Widget->item(Row,1));
+}
+
+/*******************************************************************************
+ * NAME:
+ *    UIPRD_ShowPage
+ *
+ * SYNOPSIS:
+ *    void UIPRD_ShowPage(e_UIPRD_PageType Page);
+ *
+ * PARAMETERS:
+ *    Page [I] -- The page to show
+ *
+ * FUNCTION:
+ *    Changes what page (tab) of the dialog is being shown.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *
+ ******************************************************************************/
+void UIPRD_ShowPage(e_UIPRD_PageType Page)
+{
+    switch(Page)
+    {
+        case e_UIPRD_Page_NewVersion:
+            m_PrefsDialog->ui->Tabs->setCurrentWidget(
+                    m_PrefsDialog->ui->NewVersionTab);
+        break;
+        case e_UIPRD_Page_Editor:
+        case e_UIPRD_PageMAX:
+        default:
+            m_PrefsDialog->ui->Tabs->setCurrentWidget(
+                    m_PrefsDialog->ui->EditorTab);
+        break;
+    }
 }

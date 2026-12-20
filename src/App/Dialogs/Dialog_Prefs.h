@@ -23,6 +23,7 @@
 /***  HEADER FILES TO INCLUDE          ***/
 #include "Settings/Settings.h"
 #include "UI/UIMainWindow.h"
+#include "UI/UIPrefsDialog.h"
 
 /***  DEFINES                          ***/
 
@@ -35,6 +36,7 @@
 /***  GLOBAL VARIABLE DEFINITIONS      ***/
 
 /***  EXTERNAL FUNCTION PROTOTYPES     ***/
-bool RunPrefsDialog(t_UIMainWindow *Win,struct Settings &Prefs);
+bool RunPrefsDialog(t_UIMainWindow *Win,struct Settings &Prefs,
+        e_UIPRD_PageType Page);
 
 #endif   /* end of "#ifndef __DIALOG_PREFS_H_" */
