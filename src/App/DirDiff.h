@@ -90,7 +90,10 @@ class DirDiff : public Doc
         std::vector<DirNode *> SelectedNodes(void);
         void RunDiffFromNode(DirNode *Node);
         void CopySelected(int Direction);
+        void RenameSelected(void);
+        DirNode *AddEntryNode(DirNode *Parent,const std::string &Name);
         void DeleteSelected(void);
+        void RemoveIfFiltered(DirNode *Node);
         void RescanNode(DirNode *Node);
         void MarkSelected(void);
         void CompareMarked(void);

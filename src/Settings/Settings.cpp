@@ -99,6 +99,9 @@ static const struct SettingEntry m_SettingsTable[]=
     BOOL_SETTING(FolderFilterText),
     BOOL_SETTING(FolderShowSame),
     BOOL_SETTING(FolderShowNew),
+    BOOL_SETTING(FolderShowNewLeft),
+    BOOL_SETTING(FolderShowNewMiddle),
+    BOOL_SETTING(FolderShowNewRight),
     BOOL_SETTING(FolderShowModified),
     BOOL_SETTING(FolderIgnoreCase),
     BOOL_SETTING(FolderNormalizeEncoding),
@@ -174,6 +177,9 @@ void SetDefaultSettings(struct Settings &S)
     S.FolderFilterText=true;
     S.FolderShowSame=true;
     S.FolderShowNew=true;
+    S.FolderShowNewLeft=true;
+    S.FolderShowNewMiddle=true;
+    S.FolderShowNewRight=true;
     S.FolderShowModified=true;
     S.FolderIgnoreCase=false;
     S.FolderNormalizeEncoding=false;
@@ -767,6 +773,9 @@ unsigned int SettingsDifferences(const struct Settings &Old,
             Old.FolderFilterText!=New.FolderFilterText ||
             Old.FolderShowSame!=New.FolderShowSame ||
             Old.FolderShowNew!=New.FolderShowNew ||
+            Old.FolderShowNewLeft!=New.FolderShowNewLeft ||
+            Old.FolderShowNewMiddle!=New.FolderShowNewMiddle ||
+            Old.FolderShowNewRight!=New.FolderShowNewRight ||
             Old.FolderShowModified!=New.FolderShowModified ||
             Old.FolderIgnoreCase!=New.FolderIgnoreCase ||
             Old.FolderNormalizeEncoding!=New.FolderNormalizeEncoding ||

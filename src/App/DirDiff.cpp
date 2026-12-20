@@ -204,6 +204,8 @@ bool DirDiff::Init(void)
  ******************************************************************************/
 void DirDiff::MakeOptions(void)
 {
+    int p;
+
     Opts.ShallowComparison=g_Settings.FolderShallowComparison;
     Opts.TimeResolutionNS=g_Settings.FolderTimeResolution;
     Opts.IgnoreBlankLines=g_Settings.IgnoreBlankLines;
@@ -212,8 +214,22 @@ void DirDiff::MakeOptions(void)
     Opts.IgnoreCase=g_Settings.FolderIgnoreCase;
     Opts.NormalizeEncoding=g_Settings.FolderNormalizeEncoding;
     Opts.ShowSame=g_Settings.FolderShowSame;
-    Opts.ShowNew=g_Settings.FolderShowNew;
     Opts.ShowModified=g_Settings.FolderShowModified;
+
+    /* The last pane is always the right one (there is only a middle one if
+       we have 3 panes) */
+    for(p=0;p<DIRCMP_MAX_PANES;p++)
+    {
+        if(p==0)
+            Opts.ShowNew[p]=g_Settings.FolderShowNewLeft;
+        else if(p==NumPanes-1)
+            Opts.ShowNew[p]=g_Settings.FolderShowNewRight;
+        else
+            Opts.ShowNew[p]=g_Settings.FolderShowNewMiddle;
+        if(!g_Settings.FolderShowNew)
+            Opts.ShowNew[p]=false;
+    }
+
     NameFilters=CompileFilters(g_Settings.FilenameFilters,
             e_FilterKind_Shell);
     TextFilters=CompileFilters(g_Settings.TextFilters,e_FilterKind_Regex);
@@ -322,6 +338,7 @@ void DirDiff::SetFolders(const std::vector<std::string> &Paths)
         UIDDV_SetPaneLabel(View,p,Folders[p].c_str());
     }
     LabelChanged();
+    MakeOptions();      // What pane is the right one may have changed
     Refresh();
 }
 
@@ -891,7 +908,7 @@ void DirDiff::RescanNode(DirNode *Node)
  *
  * FUNCTION:
  *    Copies the selected files / folders from the focused pane to the next
- *    pane.
+ *    pane.  Does nothing if a scan is running.
  *
  * RETURNS:
  *    NONE
@@ -909,6 +926,10 @@ void DirDiff::CopySelected(int Direction)
     int SrcPane;
     int DstPane;
     int r;
+
+    /* The scanner may still be using the nodes we would free */
+    if(Scanner!=NULL)
+        return;
 
     SrcPane=UIDDV_GetFocusedPane(View);
     if(SrcPane<0)
@@ -972,6 +993,235 @@ void DirDiff::CopySelected(int Direction)
 
 /*******************************************************************************
  * NAME:
+ *    DirDiff::RenameSelected
+ *
+ * SYNOPSIS:
+ *    void DirDiff::RenameSelected(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    Asks for a new name for the selected file / folder and renames it in
+ *    the focused pane.  The other panes are not changed.  It will not
+ *    replace a file / folder that already exists.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    DirDiff::DeleteSelected()
+ ******************************************************************************/
+void DirDiff::RenameSelected(void)
+{
+    std::vector<DirNode *> Sel;
+    std::error_code EC;
+    OSStatInfo Info;
+    std::string OldName;
+    std::string Name;
+    std::string Src;
+    std::string Dst;
+    DirNode *Parent;
+    DirNode *Node;
+    bool CaseOnly;
+    int Pane;
+
+    Pane=UIDDV_GetFocusedPane(View);
+    Sel=SelectedNodes();
+    if(Scanner!=NULL || Pane<0 || Sel.size()!=1 || Sel[0]==Root ||
+            Sel[0]->Kind!=e_DirNodeKind_Entry || !Sel[0]->Exists[Pane])
+    {
+        return;
+    }
+
+    Parent=Sel[0]->Parent;
+    Src=Sel[0]->Paths[Pane];
+    OldName=DirCmp_BaseName(Src);
+    Name=OldName;
+    if(!UIAskString("Rename",("New name for:\n"+Src).c_str(),Name) ||
+            Name.empty() || Name==OldName)
+    {
+        return;
+    }
+
+    /* It must be just a name (filename() removes any folders) */
+    if(Name=="." || Name==".." || OS_PathStr(OS_Path(Name).filename())!=Name)
+    {
+        UIMsgBox(e_UIMsgBox_Error,"Error renaming",("\""+Name+"\" is not a "
+                "valid name.").c_str());
+        return;
+    }
+
+    /* If only the case is changing then on some file systems the new name
+       is found, but it's the file we are renaming */
+    Dst=DirCmp_JoinPath(DirCmp_DirName(Src),Name);
+    CaseOnly=UITextContains(Name,OldName) && UITextContains(OldName,Name);
+    if(OS_LStat(Dst,Info) && !(CaseOnly &&
+            std::filesystem::equivalent(OS_Path(Src),OS_Path(Dst),EC)))
+    {
+        UIMsgBox(e_UIMsgBox_Error,"Error renaming",("There is already a file "
+                "or folder named:\n"+Dst).c_str());
+        return;
+    }
+
+    EC.clear();
+    std::filesystem::rename(OS_Path(Src),OS_Path(Dst),EC);
+    if(EC)
+    {
+        UIMsgBox(e_UIMsgBox_Error,"Error renaming",("Couldn't rename "+Src+
+                "\nto "+Dst+".\n\n"+EC.message()).c_str());
+        return;
+    }
+
+    if(Opts.IgnoreCase || CaseOnly)
+    {
+        /* What rows match up depends on the case of all the names */
+        DirCmp_ClearCache();
+        Refresh();
+        return;
+    }
+
+    Node=AddEntryNode(Parent,Name);
+    if(Sel[0]==Marked && Pane==MarkedPane)
+        Marked=Node;
+    RescanNode(Node);
+    RescanNode(Sel[0]);
+    if(NodeExists(Root,Sel[0]))
+        RemoveIfFiltered(Sel[0]);
+    UIDDV_GoToRow(View,Rows[Node]);
+    CmdStatesChanged();
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::AddEntryNode
+ *
+ * SYNOPSIS:
+ *    DirNode *DirDiff::AddEntryNode(DirNode *Parent,
+ *          const std::string &Name);
+ *
+ * PARAMETERS:
+ *    Parent [I] -- The folder node the entry is in
+ *    Name [I] -- The name of the entry
+ *
+ * FUNCTION:
+ *    Gets the node for an entry in a folder.  If there isn't one then it is
+ *    added (with a row in the UI) in the same place a scan would put it.
+ *
+ * RETURNS:
+ *    The node.
+ *
+ * NOTES:
+ *    The node's children are not scanned.  Use RescanNode() for that.
+ *
+ * SEE ALSO:
+ *    DirDiff::RescanNode()
+ ******************************************************************************/
+DirNode *DirDiff::AddEntryNode(DirNode *Parent,const std::string &Name)
+{
+    std::vector<DirNode *> &Kids=Parent->Children;
+    std::string KidName;
+    DirNode *Node;
+    bool NodeIsDir;
+    bool KidIsDir;
+    unsigned int r;
+    int p;
+
+    for(r=0;r<Kids.size();r++)
+    {
+        if(Kids[r]->Kind==e_DirNodeKind_Entry &&
+                DirCmp_BaseName(Kids[r]->Paths[0])==Name)
+        {
+            return Kids[r];
+        }
+    }
+
+    Node=DirCmp_NewNode(Parent,e_DirNodeKind_Entry);
+    for(p=0;p<NumPanes;p++)
+        Node->Paths[p]=DirCmp_JoinPath(Parent->Paths[p],Name);
+    DirCmp_UpdateNodeState(Node,NumPanes,Opts,TextFilters,false);
+
+    /* Folders are first and then files, both sorted by name.  (If any pane
+       has a folder then 'IsDir' is also set for panes without the entry). */
+    Kids.pop_back();
+    NodeIsDir=false;
+    for(p=0;p<NumPanes;p++)
+        if(Node->IsDir[p])
+            NodeIsDir=true;
+    for(r=0;r<Kids.size();r++)
+    {
+        if(Kids[r]->Kind!=e_DirNodeKind_Entry)
+            continue;
+        KidIsDir=false;
+        for(p=0;p<NumPanes;p++)
+            if(Kids[r]->IsDir[p])
+                KidIsDir=true;
+        KidName=DirCmp_BaseName(Kids[r]->Paths[0]);
+        if((NodeIsDir && !KidIsDir) ||
+                (NodeIsDir==KidIsDir && Name<KidName))
+        {
+            break;
+        }
+    }
+    Kids.insert(Kids.begin()+r,Node);
+    SyncNode(Parent);
+    return Node;
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::RemoveIfFiltered
+ *
+ * SYNOPSIS:
+ *    void DirDiff::RemoveIfFiltered(DirNode *Node);
+ *
+ * PARAMETERS:
+ *    Node [I] -- The node to check.  It is freed if it's removed.
+ *
+ * FUNCTION:
+ *    Removes a node that is no longer in all the panes (because it was
+ *    renamed or deleted in one) if the file status settings say that the
+ *    panes that still have it are not showing new entries.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    DirDiff::RenameSelected(), DirDiff::DeleteSelected()
+ ******************************************************************************/
+void DirDiff::RemoveIfFiltered(DirNode *Node)
+{
+    DirNode *Parent;
+    bool InAll;
+    int p;
+
+    if(Node==Root)
+        return;
+    InAll=true;
+    for(p=0;p<NumPanes;p++)
+    {
+        if(!Node->Exists[p])
+        {
+            InAll=false;
+            continue;
+        }
+        if(Opts.ShowNew[p] || Node->State[p]==e_FileState_Error ||
+                (Node->State[p]==e_FileState_Modified && Opts.ShowModified))
+        {
+            return;
+        }
+    }
+    if(InAll)
+        return;
+
+    Parent=Node->Parent;
+    RemoveUIRow(Node);
+    DirCmp_RemoveNode(Node);
+    UIChildren[Parent]=Parent->Children;
+}
+
+/*******************************************************************************
+ * NAME:
  *    DirDiff::DeleteSelected
  *
  * SYNOPSIS:
@@ -982,7 +1232,7 @@ void DirDiff::CopySelected(int Direction)
  *
  * FUNCTION:
  *    Deletes the selected files / folders from the focused pane (after
- *    asking).
+ *    asking).  Does nothing if a scan is running.
  *
  * RETURNS:
  *    NONE
@@ -998,6 +1248,10 @@ void DirDiff::DeleteSelected(void)
     std::string List;
     unsigned int r;
     int Pane;
+
+    /* The scanner may still be using the nodes we would free */
+    if(Scanner!=NULL)
+        return;
 
     Pane=UIDDV_GetFocusedPane(View);
     if(Pane<0)
@@ -1033,8 +1287,12 @@ void DirDiff::DeleteSelected(void)
         }
     }
     for(r=0;r<ToDo.size();r++)
+    {
         if(NodeExists(Root,ToDo[r]))
             RescanNode(ToDo[r]);
+        if(NodeExists(Root,ToDo[r]))
+            RemoveIfFiltered(ToDo[r]);
+    }
 }
 
 /*******************************************************************************
@@ -1462,6 +1720,9 @@ void DirDiff::HandleCmd(e_CmdType Cmd)
         case e_Cmd_PushRight:       // Alt+Right
             CopySelected(1);
         break;
+        case e_Cmd_FolderRename:
+            RenameSelected();
+        break;
         case e_Cmd_FolderDelete:
             DeleteSelected();
         break;
@@ -1514,6 +1775,21 @@ void DirDiff::HandleCmd(e_CmdType Cmd)
             SaveSettings();
             MW->ApplySettingsToAll(SETTINGS_CHANGED_FOLDER_COMPARE);
         break;
+        case e_Cmd_FolderShowNewLeft:
+            g_Settings.FolderShowNewLeft=!g_Settings.FolderShowNewLeft;
+            SaveSettings();
+            MW->ApplySettingsToAll(SETTINGS_CHANGED_FOLDER_COMPARE);
+        break;
+        case e_Cmd_FolderShowNewMiddle:
+            g_Settings.FolderShowNewMiddle=!g_Settings.FolderShowNewMiddle;
+            SaveSettings();
+            MW->ApplySettingsToAll(SETTINGS_CHANGED_FOLDER_COMPARE);
+        break;
+        case e_Cmd_FolderShowNewRight:
+            g_Settings.FolderShowNewRight=!g_Settings.FolderShowNewRight;
+            SaveSettings();
+            MW->ApplySettingsToAll(SETTINGS_CHANGED_FOLDER_COMPARE);
+        break;
         case e_Cmd_FolderShowModified:
             g_Settings.FolderShowModified=!g_Settings.FolderShowModified;
             SaveSettings();
@@ -1558,6 +1834,7 @@ void DirDiff::UpdateCmdStates(void)
     std::vector<DirNode *> Sel;
     bool HaveEntry;
     bool InPane;
+    bool CanCopy;
     unsigned int r;
     int Pane;
 
@@ -1574,14 +1851,17 @@ void DirDiff::UpdateCmdStates(void)
             InPane=true;
     }
 
+    CanCopy=InPane && Scanner==NULL;
+
     EnableCmd(e_Cmd_FolderCompare,HaveEntry);
     EnableCmd(e_Cmd_FolderMark,InPane);
     EnableCmd(e_Cmd_FolderCompareMarked,InPane && Marked!=NULL);
-    EnableCmd(e_Cmd_FolderCopyLeft,InPane && Pane>0);
-    EnableCmd(e_Cmd_FolderCopyRight,InPane && Pane<NumPanes-1);
-    EnableCmd(e_Cmd_PushLeft,InPane && Pane>0);
-    EnableCmd(e_Cmd_PushRight,InPane && Pane<NumPanes-1);
-    EnableCmd(e_Cmd_FolderDelete,InPane);
+    EnableCmd(e_Cmd_FolderCopyLeft,CanCopy && Pane>0);
+    EnableCmd(e_Cmd_FolderCopyRight,CanCopy && Pane<NumPanes-1);
+    EnableCmd(e_Cmd_PushLeft,CanCopy && Pane>0);
+    EnableCmd(e_Cmd_PushRight,CanCopy && Pane<NumPanes-1);
+    EnableCmd(e_Cmd_FolderRename,InPane && Sel.size()==1 && Scanner==NULL);
+    EnableCmd(e_Cmd_FolderDelete,InPane && Scanner==NULL);
     EnableCmd(e_Cmd_FolderExpandAll,true);
     EnableCmd(e_Cmd_FolderCollapseAll,true);
     EnableCmd(e_Cmd_Refresh,true);
@@ -1593,6 +1873,10 @@ void DirDiff::UpdateCmdStates(void)
     EnableCmd(e_Cmd_SwapPanes,NumPanes==2);
     EnableCmd(e_Cmd_FolderShowSame,true);
     EnableCmd(e_Cmd_FolderShowNew,true);
+    EnableCmd(e_Cmd_FolderShowNewLeft,g_Settings.FolderShowNew);
+    EnableCmd(e_Cmd_FolderShowNewMiddle,g_Settings.FolderShowNew &&
+            NumPanes==3);
+    EnableCmd(e_Cmd_FolderShowNewRight,g_Settings.FolderShowNew);
     EnableCmd(e_Cmd_FolderShowModified,true);
     EnableCmd(e_Cmd_FolderIgnoreCase,true);
     EnableCmd(e_Cmd_IgnoreBlankLines,true);

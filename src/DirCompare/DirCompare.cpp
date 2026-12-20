@@ -823,8 +823,9 @@ bool DirScanner::Step(std::string &StatusMsg)
  *
  * FUNCTION:
  *    Works out if an entry should be shown given the status filters
- *    (Same / New / Modified).  Folders are always kept for now; empty ones
- *    are removed later.
+ *    (Same / New / Modified).  A new entry is shown if any of the panes it
+ *    is in are showing new entries.  Entries that are a folder in every
+ *    pane are always kept for now; empty ones are removed later.
  *
  * RETURNS:
  *    true -- Show the entry
@@ -843,10 +844,12 @@ bool DirScanner::FilterOnState(const std::string *Roots,
     bool StateNormal;
     bool StateNew;
     bool StateModified;
+    bool ShowNew;
     bool AllFolders;
     int p;
 
     AllFolders=true;
+    ShowNew=false;
     for(p=0;p<NumPanes;p++)
     {
         CurFiles.push_back(DirCmp_JoinPath(Roots[p],Names[p]));
@@ -855,6 +858,8 @@ bool DirScanner::FilterOnState(const std::string *Roots,
             Present.push_back(CurFiles[p]);
             if(!Info.IsDir)
                 AllFolders=false;
+            if(Opts.ShowNew[p])
+                ShowNew=true;
         }
         else
         {
@@ -900,7 +905,7 @@ bool DirScanner::FilterOnState(const std::string *Roots,
         return true;
     if(StateNormal && Opts.ShowSame)
         return true;
-    if(StateNew && Opts.ShowNew)
+    if(StateNew && ShowNew)
         return true;
     if(StateModified && Opts.ShowModified)
         return true;

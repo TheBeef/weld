@@ -67,7 +67,7 @@ struct DirCmpOptions
     bool IgnoreCase;
     bool NormalizeEncoding;
     bool ShowSame;
-    bool ShowNew;
+    bool ShowNew[DIRCMP_MAX_PANES]; // Show new entries that are in this pane
     bool ShowModified;
 };
 

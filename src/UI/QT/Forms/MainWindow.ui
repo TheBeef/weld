@@ -68,6 +68,10 @@
      <addaction name="act_FolderShowSame"/>
      <addaction name="act_FolderShowNew"/>
      <addaction name="act_FolderShowModified"/>
+     <addaction name="separator"/>
+     <addaction name="act_FolderShowNewLeft"/>
+     <addaction name="act_FolderShowNewMiddle"/>
+     <addaction name="act_FolderShowNewRight"/>
     </widget>
     <widget class="QMenu" name="menuVCStatus">
      <property name="title"><string>&amp;Version Status</string></property>
@@ -145,6 +149,7 @@
     <addaction name="separator"/>
     <addaction name="act_FolderCopyLeft"/>
     <addaction name="act_FolderCopyRight"/>
+    <addaction name="act_FolderRename"/>
     <addaction name="act_FolderDelete"/>
     <addaction name="separator"/>
     <addaction name="act_FolderExpandAll"/>
@@ -498,6 +503,21 @@
    <property name="checkable"><bool>true</bool></property>
    <property name="text"><string>&amp;New</string></property>
   </action>
+  <action name="act_FolderShowNewLeft">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>New on &amp;Left</string></property>
+   <property name="statusTip"><string>Show new files that are in the left folder</string></property>
+  </action>
+  <action name="act_FolderShowNewMiddle">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>New in M&amp;iddle</string></property>
+   <property name="statusTip"><string>Show new files that are in the middle folder</string></property>
+  </action>
+  <action name="act_FolderShowNewRight">
+   <property name="checkable"><bool>true</bool></property>
+   <property name="text"><string>New on &amp;Right</string></property>
+   <property name="statusTip"><string>Show new files that are in the right folder</string></property>
+  </action>
   <action name="act_FolderShowModified">
    <property name="checkable"><bool>true</bool></property>
    <property name="text"><string>&amp;Modified</string></property>
@@ -767,6 +787,16 @@
    </property>
    <property name="toolTip"><string>Copy to the right folder</string></property>
    <property name="statusTip"><string>Copy to the right folder</string></property>
+  </action>
+  <action name="act_FolderRename">
+   <property name="text"><string>Re&amp;name...</string></property>
+   <property name="icon">
+    <iconset resource="../Icons/Icons.qrc">
+     <normaloff>:/silk/page_edit.png</normaloff>:/silk/page_edit.png</iconset>
+   </property>
+   <property name="toolTip"><string>Rename the selected item</string></property>
+   <property name="statusTip"><string>Rename the selected item</string></property>
+   <property name="shortcut"><string>F2</string></property>
   </action>
   <action name="act_FolderDelete">
    <property name="text"><string>&amp;Delete</string></property>

@@ -30,6 +30,7 @@
 #include "Session/Session.h"
 #include "Settings/Settings.h"
 #include "UI/UISystem.h"
+#include "Version.h"
 #include <stdio.h>
 #include <string.h>
 #include <string>
@@ -251,7 +252,7 @@ static int ParseCmdLine(int argc,char *argv[],struct CmdLine &Cmd)
         }
         else if(strcmp(Arg,"--version")==0)
         {
-            printf("Weld %s\n",APP_VERSION);
+            printf("Weld %s\n",WELD_VERSION_STR);
             return 0;
         }
         else if(strcmp(Arg,"-L")==0 || strcmp(Arg,"--label")==0)

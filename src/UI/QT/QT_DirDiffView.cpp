@@ -500,7 +500,8 @@ void QTDirDiffView::ShowContextMenu(int PaneNum,const QPoint &Pos)
     {
         e_Cmd_FolderCompare,e_Cmd_FolderMark,e_Cmd_FolderCompareMarked,
         e_CmdMAX,
-        e_Cmd_FolderCopyLeft,e_Cmd_FolderCopyRight,e_Cmd_FolderDelete,
+        e_Cmd_FolderCopyLeft,e_Cmd_FolderCopyRight,e_Cmd_FolderRename,
+        e_Cmd_FolderDelete,
         e_CmdMAX,
         e_Cmd_OpenExternal,e_Cmd_CopyFullPath,
         e_CmdMAX,

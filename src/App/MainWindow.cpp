@@ -70,6 +70,25 @@ static const e_CmdType m_GlobalCmds[]=
     e_Cmd_About,
 };
 
+/* What to show in the about box */
+static const char m_AboutText[]=
+    "<h3>" APP_NAME " " WELD_VERSION_STR "</h3>"
+    "<p>A visual diff and merge tool.</p>"
+    "<p>A C++ / Qt port of Meld "
+    "(<a href=\"https://meld.app\">meld.app</a>).</p>"
+    "<p>Copyright 2026 by Paul Hutchinson<br>"
+    "Meld is Copyright &copy; 2002-2026 Stephen Kennedy, "
+    "Kai Willadsen and others.</p>"
+    "<p>This program is free software; you can redistribute it "
+    "and/or modify it under the terms of the GNU General Public "
+    "License as published by the Free Software Foundation; either "
+    "version 2 of the License, or (at your option) any later "
+    "version.</p>"
+    "<p>Icons: Silk icon set by Mark James "
+    "(<a href=\"http://www.famfamfam.com/lab/icons/silk/\">"
+    "famfamfam.com/lab/icons/silk</a>), licensed under the "
+    "Creative Commons Attribution 2.5 License.</p>";
+
 /*******************************************************************************
  * NAME:
  *    MW_Event
@@ -737,7 +756,7 @@ bool MainWindow::HandleGlobalCmd(e_CmdType Cmd)
             RunNewVersionCheckDialog(UIWin,false);
         break;
         case e_Cmd_About:
-            UIShowAboutDialog(UIWin);
+            UIShowAboutDialog(UIWin,m_AboutText);
         break;
         default:
             return false;
@@ -918,6 +937,12 @@ void MainWindow::UpdateCmdStates(void)
     UIMW_CheckCmd(UIWin,e_Cmd_IgnoreBlankLines,g_Settings.IgnoreBlankLines);
     UIMW_CheckCmd(UIWin,e_Cmd_FolderShowSame,g_Settings.FolderShowSame);
     UIMW_CheckCmd(UIWin,e_Cmd_FolderShowNew,g_Settings.FolderShowNew);
+    UIMW_CheckCmd(UIWin,e_Cmd_FolderShowNewLeft,
+            g_Settings.FolderShowNewLeft);
+    UIMW_CheckCmd(UIWin,e_Cmd_FolderShowNewMiddle,
+            g_Settings.FolderShowNewMiddle);
+    UIMW_CheckCmd(UIWin,e_Cmd_FolderShowNewRight,
+            g_Settings.FolderShowNewRight);
     UIMW_CheckCmd(UIWin,e_Cmd_FolderShowModified,
             g_Settings.FolderShowModified);
     UIMW_CheckCmd(UIWin,e_Cmd_FolderIgnoreCase,g_Settings.FolderIgnoreCase);

@@ -26,7 +26,6 @@
 /***  HEADER FILES TO INCLUDE          ***/
 
 /***  DEFINES                          ***/
-#define APP_VERSION             "3.99.0-cpp1"
 /* AppInit() returns this to say the GUI should run */
 #define APP_RUN_GUI             -1
 

@@ -91,7 +91,10 @@ struct Settings
     int FolderTimeResolution;   // Nano seconds (-1 = ignore timestamps)
     bool FolderFilterText;
     bool FolderShowSame;
-    bool FolderShowNew;
+    bool FolderShowNew;         // Master switch for the 3 below
+    bool FolderShowNewLeft;
+    bool FolderShowNewMiddle;   // Only used when comparing 3 folders
+    bool FolderShowNewRight;
     bool FolderShowModified;
     bool FolderIgnoreCase;
     bool FolderNormalizeEncoding;

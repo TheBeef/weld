@@ -21,6 +21,7 @@
 
 /*** HEADER FILES TO INCLUDE  ***/
 #include "App/App.h"
+#include "Version.h"
 #include <QApplication>
 #include <QIcon>
 
@@ -78,7 +79,7 @@ int main(int argc,char *argv[])
     QApplication App(argc,argv);
     QApplication::setApplicationName("Weld");
     QApplication::setOrganizationName("Paul Hutchinson");
-    QApplication::setApplicationVersion(APP_VERSION);
+    QApplication::setApplicationVersion(WELD_VERSION_STR);
 
     for(r=0;r<sizeof(m_ProgramIconFiles)/sizeof(m_ProgramIconFiles[0]);r++)
         ProgramIcon.addFile(m_ProgramIconFiles[r]);

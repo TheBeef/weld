@@ -35,6 +35,6 @@
 /***  GLOBAL VARIABLE DEFINITIONS      ***/
 
 /***  EXTERNAL FUNCTION PROTOTYPES     ***/
-void UIShowAboutDialog(t_UIMainWindow *Win);
+void UIShowAboutDialog(t_UIMainWindow *Win,const char *Text);
 
 #endif   /* end of "#ifndef __UIDIALOGS_H_" */

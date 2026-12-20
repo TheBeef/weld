@@ -22,7 +22,6 @@
 
 /*** HEADER FILES TO INCLUDE  ***/
 #include "UI/UIDialogs.h"
-#include "App/App.h"
 #include "UI/QT/QT_MainWindow.h"
 #include <QMessageBox>
 
@@ -41,10 +40,12 @@
  *    UIShowAboutDialog
  *
  * SYNOPSIS:
- *    void UIShowAboutDialog(t_UIMainWindow *Win);
+ *    void UIShowAboutDialog(t_UIMainWindow *Win,const char *Text);
  *
  * PARAMETERS:
  *    Win [I] -- The parent window
+ *    Text [I] -- The text to show (UTF-8).  This can have simple HTML in it
+ *                (headings, paragraphs, links).
  *
  * FUNCTION:
  *    Shows the about box.
@@ -55,23 +56,8 @@
  * SEE ALSO:
  *
  ******************************************************************************/
-void UIShowAboutDialog(t_UIMainWindow *Win)
+void UIShowAboutDialog(t_UIMainWindow *Win,const char *Text)
 {
     QMessageBox::about(QTMW_FromUI(Win),"About Weld",
-            "<h3>Weld " APP_VERSION "</h3>"
-            "<p>A visual diff and merge tool.</p>"
-            "<p>A C++ / Qt port of Meld "
-            "(<a href=\"https://meld.app\">meld.app</a>).</p>"
-            "<p>Copyright 2026 by Paul Hutchinson<br>"
-            "Meld is Copyright &copy; 2002-2026 Stephen Kennedy, "
-            "Kai Willadsen and others.</p>"
-            "<p>This program is free software; you can redistribute it "
-            "and/or modify it under the terms of the GNU General Public "
-            "License as published by the Free Software Foundation; either "
-            "version 2 of the License, or (at your option) any later "
-            "version.</p>"
-            "<p>Icons: Silk icon set by Mark James "
-            "(<a href=\"http://www.famfamfam.com/lab/icons/silk/\">"
-            "famfamfam.com/lab/icons/silk</a>), licensed under the "
-            "Creative Commons Attribution 2.5 License.</p>");
+            QString::fromUtf8(Text));
 }
