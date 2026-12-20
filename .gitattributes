@@ -1,0 +1,2 @@
+# Git Bash can not run scripts that have been changed to CRLF
+*.sh text eol=lf

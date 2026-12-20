@@ -1,0 +1,75 @@
+name: Ubuntu 24.04
+
+on:
+  release:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version string (the part that would normally follow "Rel_", e.g. 1.0.0.0)'
+        required: true
+        default: '0.0.0.0'
+
+jobs:
+  build:
+    permissions:
+      contents: write
+    name: Build Ubuntu
+    runs-on: ubuntu-24.04
+
+    steps:
+    # On a release this is the tag name with the leading "Rel_" stripped;
+    # on a manual run it is whatever version string was typed into the input.
+    - name: Set version
+      id: RelVer
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ github.event.inputs.version }}
+      run: |
+        if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+          VER="$INPUT_VERSION"
+        else
+          VER="${GITHUB_REF_NAME#Rel_}"
+        fi
+        if ! [[ "$VER" =~ ^[0-9]+(\.[0-9]+){3}$ ]]; then
+          echo "::error::\"$VER\" is not a version number (the release tag must look like Rel_1.0.0.0)"
+          exit 1
+        fi
+        echo "substring=$VER" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/checkout@v6
+
+    - name: Install Dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y build-essential qt6-base-dev qmake6 qt6-base-dev-tools libgl-dev fakeroot gzip dpkg-dev
+
+    - name: Build
+      working-directory: ./Project
+      run: |
+        /usr/lib/qt6/bin/qmake6 Weld.pro
+        make -s -j"$(nproc)"
+
+    - name: deb
+      working-directory: ./LinuxInstaller
+      env:
+        REL_VER: ${{ steps.RelVer.outputs.substring }}
+      run: |
+        ./MakeRelease.sh "$REL_VER" ../Project
+        mv "weld_${REL_VER}-1_amd64.deb" "Weld_${REL_VER}-1_Ubuntu24_04.deb"
+
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: Weld-Ubuntu24_04-${{ steps.RelVer.outputs.substring }}
+        path: |
+          LinuxInstaller/Weld_${{ steps.RelVer.outputs.substring }}-1_Ubuntu24_04.deb
+        if-no-files-found: error
+
+    - name: Upload Release files
+      uses: softprops/action-gh-release@v3
+      if: github.event_name == 'release'
+      with:
+        files: |
+          LinuxInstaller/Weld_${{ steps.RelVer.outputs.substring }}-1_Ubuntu24_04.deb
+        fail_on_unmatched_files: true

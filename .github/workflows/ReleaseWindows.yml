@@ -1,0 +1,98 @@
+name: Windows
+
+on:
+  release:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version string (the part that would normally follow "Rel_", e.g. 1.0.0.0)'
+        required: true
+        default: '0.0.0.0'
+
+jobs:
+  build:
+    permissions:
+      contents: write
+    name: Build Windows
+    runs-on: windows-latest
+
+    steps:
+    # On a release this is the tag name with the leading "Rel_" stripped;
+    # on a manual run it is whatever version string was typed into the input.
+    - name: Set version
+      id: RelVer
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ github.event.inputs.version }}
+      run: |
+        if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+          VER="$INPUT_VERSION"
+        else
+          VER="${GITHUB_REF_NAME#Rel_}"
+        fi
+        if ! [[ "$VER" =~ ^[0-9]+(\.[0-9]+){3}$ ]]; then
+          echo "::error::\"$VER\" is not a version number (the release tag must look like Rel_1.0.0.0)"
+          exit 1
+        fi
+        echo "substring=$VER" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/checkout@v6
+
+    - name: Install Qt
+      uses: jurplel/install-qt-action@v4
+      with:
+        version: '6.4.2'
+        host: 'windows'
+        target: 'desktop'
+        arch: 'win64_mingw'
+
+    # Qt comes with the runtime from an older gcc and is ahead of the runner's
+    # gcc (C:/mingw64) on the PATH.  Move it out of the way so gcc finds its own.
+    - name: Fix qt install (gcc)
+      run: |
+        Rename-Item -Path "$env:QT_ROOT_DIR/bin/libgcc_s_seh-1.dll" -NewName "libgcc_s_seh-1.xxx"
+        Rename-Item -Path "$env:QT_ROOT_DIR/bin/libstdc++-6.dll" -NewName "libstdc++-6.xxx"
+        Rename-Item -Path "$env:QT_ROOT_DIR/bin/libwinpthread-1.dll" -NewName "libwinpthread-1.xxx"
+
+    - name: Build
+      working-directory: ./Project
+      run: |
+        qmake Weld.pro
+        make -s
+
+    # Inno Setup and 7-Zip are already installed on the runner.
+    - name: Installer and Portable Version
+      working-directory: ./WindowsInstaller
+      shell: bash
+      env:
+        REL_VER: ${{ steps.RelVer.outputs.substring }}
+      run: |
+        ./MakeRelease.sh "$REL_VER" ../Project/release "$(cygpath -u "$QT_ROOT_DIR")" /c/mingw64/bin
+
+    # Run it with nothing but Windows on the PATH.  This fails if we forgot to
+    # package a DLL (or have one from the wrong compiler).
+    - name: Check for missing DLLs
+      working-directory: ./WindowsInstaller/WeldPortable
+      shell: bash
+      timeout-minutes: 2
+      run: |
+        PATH="/c/Windows/System32:/c/Windows" ./weld.exe --version
+
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: Weld-Windows-${{ steps.RelVer.outputs.substring }}
+        path: |
+          WindowsInstaller/Installer/WeldSetup_${{ steps.RelVer.outputs.substring }}.exe
+          WindowsInstaller/WeldPortable_${{ steps.RelVer.outputs.substring }}.zip
+        if-no-files-found: error
+
+    - name: Upload Release files
+      uses: softprops/action-gh-release@v3
+      if: github.event_name == 'release'
+      with:
+        files: |
+          WindowsInstaller/Installer/WeldSetup_${{ steps.RelVer.outputs.substring }}.exe
+          WindowsInstaller/WeldPortable_${{ steps.RelVer.outputs.substring }}.zip
+        fail_on_unmatched_files: true
