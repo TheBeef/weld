@@ -51,4 +51,4 @@ comparison.
 
 **meld**(1), **diff**(1), **git-difftool**(1), **git-mergetool**(1)
 
-Web site: https://github.com/TheBeef/Weld
+Web site: https://www.weldmerge.org/

@@ -4,7 +4,7 @@
 #define MyAppName "Weld"
 #define MyAppVersion GetEnv('RELEASE_VER')
 #define MyAppPublisher "Paul Hutchinson"
-#define MyAppURL "https://github.com/TheBeef/Weld"
+#define MyAppURL "https://www.weldmerge.org/"
 #define MyAppExeName "weld.exe"
 
 [Setup]
