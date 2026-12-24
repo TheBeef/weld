@@ -61,8 +61,8 @@
         <layout class="QHBoxLayout" name="Header0Layout">
          <item>
           <widget class="QLineEdit" name="Path0">
-           <property name="readOnly">
-            <bool>true</bool>
+           <property name="placeholderText">
+            <string>&lt;unnamed&gt;</string>
            </property>
           </widget>
          </item>
@@ -139,8 +139,8 @@
         <layout class="QHBoxLayout" name="Header1Layout">
          <item>
           <widget class="QLineEdit" name="Path1">
-           <property name="readOnly">
-            <bool>true</bool>
+           <property name="placeholderText">
+            <string>&lt;unnamed&gt;</string>
            </property>
           </widget>
          </item>
@@ -217,8 +217,8 @@
         <layout class="QHBoxLayout" name="Header2Layout">
          <item>
           <widget class="QLineEdit" name="Path2">
-           <property name="readOnly">
-            <bool>true</bool>
+           <property name="placeholderText">
+            <string>&lt;unnamed&gt;</string>
            </property>
           </widget>
          </item>

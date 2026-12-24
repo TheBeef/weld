@@ -156,6 +156,7 @@ typedef enum
     e_UIFDVEvent_ChunkAction,       // Picked from a link map button's menu
     e_UIFDVEvent_SaveClicked,       // A pane's save button was clicked
     e_UIFDVEvent_OpenClicked,       // A pane's open button was clicked
+    e_UIFDVEvent_PathEntered,       // Enter was pressed in a pane's path box
     e_UIFDVEvent_ModifiedChanged,   // A pane's modified flag changed
     e_UIFDVEvent_MessageButton,     // A button on the message bar
     e_UIFDVEvent_LinkMapWheel,      // The mouse wheel was used on a link map

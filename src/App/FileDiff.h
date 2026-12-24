@@ -157,6 +157,8 @@ class FileDiff : public Doc
 
         /* Loading / saving */
         bool LoadPane(int Pane);
+        bool OpenInPane(int Pane,const std::string &Path);
+        void PathEntered(int Pane,const std::string &Path);
         void RecomputeLabels(void);
         bool SavePane(int Pane,bool SaveAs);
         bool AskSaveModified(void);

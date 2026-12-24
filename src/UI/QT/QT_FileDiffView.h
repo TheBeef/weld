@@ -63,6 +63,7 @@ class QTFileDiffView : public QWidget
         QTMessageBar *MsgBar;
         QTMainWindow *MainWin;
         QString Info[UIFDV_MAX_PANES];
+        QString Label[UIFDV_MAX_PANES]; // What 'Path' shows when not editing
         struct UIFDVSettings Settings;  // The last settings we were given
         int Zoom;
         bool InScroll;

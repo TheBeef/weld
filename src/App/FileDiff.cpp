@@ -639,6 +639,109 @@ bool FileDiff::LoadPane(int Pane)
 
 /*******************************************************************************
  * NAME:
+ *    FileDiff::OpenInPane
+ *
+ * SYNOPSIS:
+ *    bool FileDiff::OpenInPane(int Pane,const std::string &Path);
+ *
+ * PARAMETERS:
+ *    Pane [I] -- The pane to open the file in
+ *    Path [I] -- The file to open
+ *
+ * FUNCTION:
+ *    Replaces the file in a pane with another one and compares again.  If
+ *    the pane has unsaved changes the user is asked first.
+ *
+ * RETURNS:
+ *    true -- The pane was changed to the new file.  If the file could not be
+ *            read the pane is empty and the user has been told.
+ *    false -- The user cancelled (nothing was changed)
+ *
+ * SEE ALSO:
+ *    FileDiff::LoadPane(), FileDiff::PathEntered()
+ ******************************************************************************/
+bool FileDiff::OpenInPane(int Pane,const std::string &Path)
+{
+    if(UIFDV_GetPaneModified(View,Pane) && !UIAskYesNo(
+            "Discard unsaved changes?","This pane has unsaved "
+            "changes.  Open a new file anyway?"))
+    {
+        return false;
+    }
+    Panes[Pane].Path=VC_NormPath(Path);
+    Panes[Pane].Label="";
+    TabLabel="";
+    LoadPane(Pane);
+    ResetLineCaches();
+    ShowedIdentical=false;
+    DoFullDiff();
+    RecomputeLabels();
+    return true;
+}
+
+/*******************************************************************************
+ * NAME:
+ *    FileDiff::PathEntered
+ *
+ * SYNOPSIS:
+ *    void FileDiff::PathEntered(int Pane,const std::string &Path);
+ *
+ * PARAMETERS:
+ *    Pane [I] -- The pane the path was entered for
+ *    Path [I] -- What the user entered.  If this isn't a full path then it
+ *                is from the folder of the file that is in the pane now.
+ *
+ * FUNCTION:
+ *    Handles the user pressing enter in the path box above a pane.  Opens
+ *    the file as if it was picked with the open button.  If there is no such
+ *    file the user is told and the pane is left alone.
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    FileDiff::OpenInPane()
+ ******************************************************************************/
+void FileDiff::PathEntered(int Pane,const std::string &Path)
+{
+    std::string FullPath;
+    OSStatInfo Info;
+
+    /* A custom label isn't a path, so there is nothing to open if the user
+       didn't change it */
+    if(Path.empty() || Path==Panes[Pane].Label)
+    {
+        UIFDV_FocusPane(View,Pane);
+        return;
+    }
+
+    FullPath=Path;
+    if(!Panes[Pane].Path.empty())
+    {
+        /* This only uses the folder if 'Path' isn't a full path */
+        FullPath=OS_PathStr(OS_Path(OS_DirName(Panes[Pane].Path))/
+                OS_Path(Path));
+    }
+    FullPath=VC_NormPath(FullPath);
+
+    if(!OS_Stat(FullPath,Info))
+    {
+        UIMsgBox(e_UIMsgBox_Error,"Open File",
+                ("Could not find the file "+FullPath).c_str());
+        return;
+    }
+    if(Info.IsDir)
+    {
+        UIMsgBox(e_UIMsgBox_Error,"Open File",
+                (FullPath+" is a folder, not a file.").c_str());
+        return;
+    }
+    if(OpenInPane(Pane,FullPath))
+        UIFDV_FocusPane(View,Pane);
+}
+
+/*******************************************************************************
+ * NAME:
  *    FileDiff::PaneDisplayName
  *
  * SYNOPSIS:
@@ -694,8 +797,6 @@ void FileDiff::RecomputeLabels(void)
     {
         if(!Panes[p].Label.empty())
             Label=Panes[p].Label;
-        else if(Panes[p].Path.empty())
-            Label="<unnamed>";
         else
             Label=Panes[p].Path;
         Tip=Panes[p].Path;
@@ -3695,20 +3796,10 @@ bool FileDiff::HandleEvent(const struct UIFDVEvent *Event)
                 if(!UIOpenFileReq("Open File",Path))
                     break;
             }
-            if(UIFDV_GetPaneModified(View,Pane) && !UIAskYesNo(
-                    "Discard unsaved changes?","This pane has unsaved "
-                    "changes.  Open a new file anyway?"))
-            {
-                break;
-            }
-            Panes[Pane].Path=VC_NormPath(Path);
-            Panes[Pane].Label="";
-            TabLabel="";
-            LoadPane(Pane);
-            ResetLineCaches();
-            ShowedIdentical=false;
-            DoFullDiff();
-            RecomputeLabels();
+            OpenInPane(Pane,Path);
+        break;
+        case e_UIFDVEvent_PathEntered:
+            PathEntered(Pane,Event->Info.Path);
         break;
         case e_UIFDVEvent_ModifiedChanged:
             RecomputeLabels();

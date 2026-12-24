@@ -23,6 +23,7 @@
 #include "UI/QT/QT_FileDiffView.h"
 #include "ui_FileDiffView.h"
 #include <QEvent>
+#include <QFocusEvent>
 #include <QFontDatabase>
 #include <QRegularExpression>
 #include <QScrollBar>
@@ -179,6 +180,9 @@ QTFileDiffView::QTFileDiffView(QTMainWindow *Win,uintptr_t NewID) :
     for(p=0;p<UIFDV_MAX_PANES;p++)
     {
         SaveBtn[p]->setEnabled(false);
+        /* Let the main window handle files dropped on the path */
+        Path[p]->setAcceptDrops(false);
+        Path[p]->installEventFilter(this);
         Map[p]->SetEditor(Text[p]);
         Text[p]->SetContextActions(Ctx);
         ConnectPane(p);
@@ -365,6 +369,16 @@ void QTFileDiffView::ConnectPane(int PaneNum)
         Event.Info.Path=File.c_str();
         SendEvent(Event);
     });
+    connect(Path[PaneNum],&QLineEdit::returnPressed,this,[this,PaneNum]()
+    {
+        struct UIFDVEvent Event;
+        std::string File;
+        File=Path[PaneNum]->text().toStdString();
+        Event.EventType=e_UIFDVEvent_PathEntered;
+        Event.Pane=PaneNum;
+        Event.Info.Path=File.c_str();
+        SendEvent(Event);
+    });
     connect(OpenBtn[PaneNum],&QToolButton::clicked,this,[this,PaneNum]()
     {
         struct UIFDVEvent Event;
@@ -543,6 +557,9 @@ void QTFileDiffView::EqualPaneWidths(void)
  *    Watches the pane splitter: when it is resized the panes are kept
  *    equal, unless the user has dragged a divider.
  *
+ *    Also watches the path boxes: when the user leaves one without pressing
+ *    enter it goes back to showing the file that is open.
+ *
  * RETURNS:
  *    true -- The event was handled (stop it)
  *    false -- Let the event carry on
@@ -552,6 +569,9 @@ void QTFileDiffView::EqualPaneWidths(void)
  ******************************************************************************/
 bool QTFileDiffView::eventFilter(QObject *Obj,QEvent *Event)
 {
+    Qt::FocusReason Reason;
+    int p;
+
     if(Event->type()==QEvent::Resize && Obj==ui->PanesSplitter &&
             !UserSizedPanes)
     {
@@ -561,6 +581,23 @@ bool QTFileDiffView::eventFilter(QObject *Obj,QEvent *Event)
             if(!UserSizedPanes)
                 EqualPaneWidths();
         },Qt::QueuedConnection);
+    }
+    if(Event->type()==QEvent::FocusOut)
+    {
+        /* Switching windows or opening the right click menu isn't leaving */
+        Reason=static_cast<QFocusEvent *>(Event)->reason();
+        if(Reason!=Qt::ActiveWindowFocusReason &&
+                Reason!=Qt::PopupFocusReason)
+        {
+            for(p=0;p<UIFDV_MAX_PANES;p++)
+            {
+                if(Obj==Path[p] && Path[p]->isModified())
+                {
+                    Path[p]->setText(Label[p]);
+                    Path[p]->setCursorPosition(0);
+                }
+            }
+        }
     }
     return QWidget::eventFilter(Obj,Event);
 }
@@ -826,7 +863,7 @@ void UIFDV_Redraw(t_UIFileDiffView *View)
  * PARAMETERS:
  *    View [I] -- The view
  *    Pane [I] -- The pane
- *    Label [I] -- The label above the pane
+ *    Label [I] -- The label above the pane ("" for an unnamed pane)
  *    ToolTip [I] -- The tool tip for the label
  *    Info [I] -- Extra info for the status line (encoding, etc)
  *
@@ -836,16 +873,27 @@ void UIFDV_Redraw(t_UIFileDiffView *View)
  * RETURNS:
  *    NONE
  *
+ * NOTES:
+ *    If the user is part way through typing a new path then setting the same
+ *    label again will not change what they have typed.
+ *
  * SEE ALSO:
  *
  ******************************************************************************/
 void UIFDV_SetPaneLabel(t_UIFileDiffView *View,int Pane,const char *Label,
         const char *ToolTip)
 {
+    QString NewLabel;
+
     if(!PaneOK(View,Pane))
         return;
-    FDV(View)->Path[Pane]->setText(QString::fromUtf8(Label));
-    FDV(View)->Path[Pane]->setCursorPosition(0);
+    NewLabel=QString::fromUtf8(Label);
+    if(NewLabel!=FDV(View)->Label[Pane] || !FDV(View)->Path[Pane]->isModified())
+    {
+        FDV(View)->Label[Pane]=NewLabel;
+        FDV(View)->Path[Pane]->setText(NewLabel);
+        FDV(View)->Path[Pane]->setCursorPosition(0);
+    }
     FDV(View)->Path[Pane]->setToolTip(QString::fromUtf8(ToolTip));
 }
 
