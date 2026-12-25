@@ -39,27 +39,15 @@ jobs:
 
     - uses: actions/checkout@v6
 
-    - name: Install Qt
-      uses: jurplel/install-qt-action@v4
-      with:
-        version: '6.4.2'
-        host: 'windows'
-        target: 'desktop'
-        arch: 'win64_mingw'
-
-    # Qt comes with the runtime from an older gcc and is ahead of the runner's
-    # gcc (C:/mingw64) on the PATH.  Move it out of the way so gcc finds its own.
-    - name: Fix qt install (gcc)
-      run: |
-        Rename-Item -Path "$env:QT_ROOT_DIR/bin/libgcc_s_seh-1.dll" -NewName "libgcc_s_seh-1.xxx"
-        Rename-Item -Path "$env:QT_ROOT_DIR/bin/libstdc++-6.dll" -NewName "libstdc++-6.xxx"
-        Rename-Item -Path "$env:QT_ROOT_DIR/bin/libwinpthread-1.dll" -NewName "libwinpthread-1.xxx"
-
+    # This builds the native Win32 version (not the Qt one).  The runner comes
+    # with everything it needs: gcc, windres, and make are in C:/mingw64/bin.
+    # That is put first in the PATH so we don't get another gcc by accident.
     - name: Build
-      working-directory: ./Project
+      working-directory: ./Project/Win
       run: |
-        qmake Weld.pro
-        make -s
+        $env:PATH = "C:\mingw64\bin;$env:PATH"
+        g++ --version
+        make -s -j $env:NUMBER_OF_PROCESSORS
 
     # Inno Setup and 7-Zip are already installed on the runner.
     - name: Installer and Portable Version
@@ -68,10 +56,10 @@ jobs:
       env:
         REL_VER: ${{ steps.RelVer.outputs.substring }}
       run: |
-        ./MakeRelease.sh "$REL_VER" ../Project/release "$(cygpath -u "$QT_ROOT_DIR")" /c/mingw64/bin
+        ./MakeRelease.sh "$REL_VER" ../Project/Win/build-win32
 
-    # Run it with nothing but Windows on the PATH.  This fails if we forgot to
-    # package a DLL (or have one from the wrong compiler).
+    # Run it with nothing but Windows on the PATH.  weld.exe must only need the
+    # DLLs that come with Windows, so this fails if it was linked to any others.
     - name: Check for missing DLLs
       working-directory: ./WindowsInstaller/WeldPortable
       shell: bash

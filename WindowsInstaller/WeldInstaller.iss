@@ -43,8 +43,23 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
+; Version 0.1.0.0 was the Qt version.  These are the files that it needed and
+; this version doesn't, so remove them when upgrading.
+[InstallDelete]
+Type: files; Name: "{app}\Qt6Core.dll"
+Type: files; Name: "{app}\Qt6Gui.dll"
+Type: files; Name: "{app}\Qt6Widgets.dll"
+Type: files; Name: "{app}\libstdc++-6.dll"
+Type: files; Name: "{app}\libgcc_s_seh-1.dll"
+Type: files; Name: "{app}\libwinpthread-1.dll"
+Type: files; Name: "{app}\platforms\qwindows.dll"
+Type: files; Name: "{app}\styles\qwindowsvistastyle.dll"
+Type: files; Name: "{app}\styles\qmodernwindowsstyle.dll"
+Type: dirifempty; Name: "{app}\platforms"
+Type: dirifempty; Name: "{app}\styles"
+
 [Files]
-Source: "InstallFiles\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
+Source: "InstallFiles\*"; DestDir: "{app}"; Flags: ignoreversion
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Icons]
