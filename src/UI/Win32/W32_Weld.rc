@@ -1,0 +1,370 @@
+/*******************************************************************************
+ * FILENAME:
+ *    W32_Weld.rc
+ *
+ * PROJECT:
+ *    Weld
+ *
+ * FILE DESCRIPTION:
+ *    This file has the resources that are built into weld.exe: the icons, the
+ *    dialogs, the version info, and the manifest.
+ *
+ *    All the paths are from the "src" folder.
+ *
+ * COPYRIGHT:
+ *    Copyright 2026 by Paul Hutchinson
+ *
+ *    This program is free software; you can redistribute it and/or modify
+ *    it under the terms of the GNU General Public License as published by
+ *    the Free Software Foundation; either version 2 of the License, or (at
+ *    your option) any later version.
+ *
+ ******************************************************************************/
+
+/***  HEADER FILES TO INCLUDE          ***/
+#include "UI/Win32/W32_Resource.h"
+#include "Version.h"
+#include <windows.h>
+#include <commctrl.h>
+
+/***  THE PROGRAM                      ***/
+LANGUAGE LANG_ENGLISH,SUBLANG_ENGLISH_US
+
+/* Explorer uses the first icon for the .exe */
+IDI_WELD ICON "UI/QT/Icons/weld/weld.ico"
+
+CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "UI/Win32/W32_Weld.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION WELD_VERSION_MAJOR,WELD_VERSION_MINOR,WELD_VERSION_REV,
+        WELD_VERSION_PATCH
+PRODUCTVERSION WELD_VERSION_MAJOR,WELD_VERSION_MINOR,WELD_VERSION_REV,
+        WELD_VERSION_PATCH
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription","Weld diff and merge tool"
+            VALUE "FileVersion",WELD_VERSION_STR
+            VALUE "InternalName","weld"
+            VALUE "LegalCopyright","Copyright 2026 by Paul Hutchinson"
+            VALUE "OriginalFilename","weld.exe"
+            VALUE "ProductName","Weld"
+            VALUE "ProductVersion",WELD_VERSION_STR
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation",0x0409,0x04B0
+    END
+END
+
+/***  ICONS                            ***/
+/* The famfamfam Silk set, see UI/QT/Icons/silk/LICENSE.md.  The names must
+   match the list in W32_Icons.cpp. */
+ICON_ADD                         RCDATA "UI/QT/Icons/silk/add.png"
+ICON_APPLICATION_TILE_HORIZONTAL RCDATA "UI/QT/Icons/silk/application_tile_horizontal.png"
+ICON_ARROW_DOWN                  RCDATA "UI/QT/Icons/silk/arrow_down.png"
+ICON_ARROW_JOIN                  RCDATA "UI/QT/Icons/silk/arrow_join.png"
+ICON_ARROW_LEFT                  RCDATA "UI/QT/Icons/silk/arrow_left.png"
+ICON_ARROW_OUT                   RCDATA "UI/QT/Icons/silk/arrow_out.png"
+ICON_ARROW_REDO                  RCDATA "UI/QT/Icons/silk/arrow_redo.png"
+ICON_ARROW_REFRESH               RCDATA "UI/QT/Icons/silk/arrow_refresh.png"
+ICON_ARROW_RIGHT                 RCDATA "UI/QT/Icons/silk/arrow_right.png"
+ICON_ARROW_ROTATE_ANTICLOCKWISE  RCDATA "UI/QT/Icons/silk/arrow_rotate_anticlockwise.png"
+ICON_ARROW_SWITCH                RCDATA "UI/QT/Icons/silk/arrow_switch.png"
+ICON_ARROW_UNDO                  RCDATA "UI/QT/Icons/silk/arrow_undo.png"
+ICON_ARROW_UP                    RCDATA "UI/QT/Icons/silk/arrow_up.png"
+ICON_BULLET_TOGGLE_MINUS         RCDATA "UI/QT/Icons/silk/bullet_toggle_minus.png"
+ICON_BULLET_TOGGLE_PLUS          RCDATA "UI/QT/Icons/silk/bullet_toggle_plus.png"
+ICON_COG                         RCDATA "UI/QT/Icons/silk/cog.png"
+ICON_CROSS                       RCDATA "UI/QT/Icons/silk/cross.png"
+ICON_CUT                         RCDATA "UI/QT/Icons/silk/cut.png"
+ICON_DATABASE_GO                 RCDATA "UI/QT/Icons/silk/database_go.png"
+ICON_DATABASE_REFRESH            RCDATA "UI/QT/Icons/silk/database_refresh.png"
+ICON_DATABASE_SAVE               RCDATA "UI/QT/Icons/silk/database_save.png"
+ICON_DELETE                      RCDATA "UI/QT/Icons/silk/delete.png"
+ICON_DISK                        RCDATA "UI/QT/Icons/silk/disk.png"
+ICON_DISK_MULTIPLE               RCDATA "UI/QT/Icons/silk/disk_multiple.png"
+ICON_DOOR_OUT                    RCDATA "UI/QT/Icons/silk/door_out.png"
+ICON_ERROR                       RCDATA "UI/QT/Icons/silk/error.png"
+ICON_ERROR_GO                    RCDATA "UI/QT/Icons/silk/error_go.png"
+ICON_EXCLAMATION                 RCDATA "UI/QT/Icons/silk/exclamation.png"
+ICON_FIND                        RCDATA "UI/QT/Icons/silk/find.png"
+ICON_FOLDER                      RCDATA "UI/QT/Icons/silk/folder.png"
+ICON_FOLDER_GO                   RCDATA "UI/QT/Icons/silk/folder_go.png"
+ICON_FOLDER_PAGE                 RCDATA "UI/QT/Icons/silk/folder_page.png"
+ICON_INFORMATION                 RCDATA "UI/QT/Icons/silk/information.png"
+ICON_LINK                        RCDATA "UI/QT/Icons/silk/link.png"
+ICON_LINK_ADD                    RCDATA "UI/QT/Icons/silk/link_add.png"
+ICON_LINK_BREAK                  RCDATA "UI/QT/Icons/silk/link_break.png"
+ICON_PAGE_ADD                    RCDATA "UI/QT/Icons/silk/page_add.png"
+ICON_PAGE_COPY                   RCDATA "UI/QT/Icons/silk/page_copy.png"
+ICON_PAGE_EDIT                   RCDATA "UI/QT/Icons/silk/page_edit.png"
+ICON_PAGE_LINK                   RCDATA "UI/QT/Icons/silk/page_link.png"
+ICON_PAGE_PASTE                  RCDATA "UI/QT/Icons/silk/page_paste.png"
+ICON_PAGE_SAVE                   RCDATA "UI/QT/Icons/silk/page_save.png"
+ICON_PAGE_WHITE                  RCDATA "UI/QT/Icons/silk/page_white.png"
+ICON_PAGE_WHITE_CODE             RCDATA "UI/QT/Icons/silk/page_white_code.png"
+ICON_PAGE_WHITE_COPY             RCDATA "UI/QT/Icons/silk/page_white_copy.png"
+ICON_PAGE_WHITE_DELETE           RCDATA "UI/QT/Icons/silk/page_white_delete.png"
+ICON_RESULTSET_NEXT              RCDATA "UI/QT/Icons/silk/resultset_next.png"
+ICON_RESULTSET_PREVIOUS          RCDATA "UI/QT/Icons/silk/resultset_previous.png"
+ICON_STOP                        RCDATA "UI/QT/Icons/silk/stop.png"
+ICON_TAG_BLUE                    RCDATA "UI/QT/Icons/silk/tag_blue.png"
+ICON_TAG_BLUE_ADD                RCDATA "UI/QT/Icons/silk/tag_blue_add.png"
+ICON_TEXT_LIST_NUMBERS           RCDATA "UI/QT/Icons/silk/text_list_numbers.png"
+ICON_TEXT_REPLACE                RCDATA "UI/QT/Icons/silk/text_replace.png"
+ICON_TICK                        RCDATA "UI/QT/Icons/silk/tick.png"
+ICON_ZOOM                        RCDATA "UI/QT/Icons/silk/zoom.png"
+ICON_ZOOM_IN                     RCDATA "UI/QT/Icons/silk/zoom_in.png"
+ICON_ZOOM_OUT                    RCDATA "UI/QT/Icons/silk/zoom_out.png"
+
+/* The arrow drawn on the link map to copy a change (it points right) */
+COPY_ARROW                       RCDATA "UI/QT/Icons/copy_arrow.png"
+
+/***  DIALOGS                          ***/
+#define DLG_STYLE       DS_SHELLFONT|DS_MODALFRAME|WS_POPUP|WS_CAPTION|WS_SYSMENU
+#define DLG_SIZE_STYLE  DS_SHELLFONT|WS_POPUP|WS_CAPTION|WS_SYSMENU|WS_THICKFRAME
+#define DLG_PAGE_STYLE  DS_SHELLFONT|DS_CONTROL|WS_CHILD|WS_CLIPSIBLINGS
+#define SPIN_STYLE      UDS_SETBUDDYINT|UDS_ALIGNRIGHT|UDS_AUTOBUDDY|UDS_ARROWKEYS|UDS_NOTHOUSANDS
+#define TABLE_STYLE     LVS_REPORT|LVS_SINGLESEL|LVS_SHOWSELALWAYS|LVS_NOSORTHEADER|WS_BORDER|WS_TABSTOP
+
+IDD_INPUT DIALOGEX 0,0,220,66
+STYLE DLG_STYLE
+FONT 9,"Segoe UI"
+BEGIN
+    LTEXT "",IDC_INPUT_LABEL,7,7,206,10
+    EDITTEXT IDC_INPUT_TEXT,7,19,206,13,ES_AUTOHSCROLL
+    DEFPUSHBUTTON "OK",IDOK,109,45,50,14
+    PUSHBUTTON "Cancel",IDCANCEL,163,45,50,14
+END
+
+IDD_NEWDIFF DIALOGEX 0,0,310,144
+STYLE DLG_STYLE
+CAPTION "New Comparison"
+FONT 9,"Segoe UI"
+BEGIN
+    CONTROL "",IDC_NEWDIFF_TABS,WC_TABCONTROL,WS_TABSTOP|WS_CLIPSIBLINGS,7,7,
+            296,108
+    DEFPUSHBUTTON "OK",IDOK,199,123,50,14
+    PUSHBUTTON "Cancel",IDCANCEL,253,123,50,14
+END
+
+IDD_NEWDIFF_FILE DIALOGEX 0,0,288,88
+STYLE DLG_PAGE_STYLE
+FONT 9,"Segoe UI"
+BEGIN
+    LTEXT "&Left:",IDC_STATIC,7,9,40,10
+    EDITTEXT IDC_NEWDIFF_FILE0,50,7,210,13,ES_AUTOHSCROLL
+    PUSHBUTTON "Browse",IDC_NEWDIFF_FILE_BROWSE0,264,6,17,15,BS_ICON
+    LTEXT "&Right:",IDC_NEWDIFF_FILE_LABEL1,7,28,40,10
+    EDITTEXT IDC_NEWDIFF_FILE1,50,26,210,13,ES_AUTOHSCROLL
+    PUSHBUTTON "Browse",IDC_NEWDIFF_FILE_BROWSE1,264,25,17,15,BS_ICON
+    LTEXT "&Right:",IDC_NEWDIFF_FILE_LABEL2,7,47,40,10
+    EDITTEXT IDC_NEWDIFF_FILE2,50,45,210,13,ES_AUTOHSCROLL
+    PUSHBUTTON "Browse",IDC_NEWDIFF_FILE_BROWSE2,264,44,17,15,BS_ICON
+    AUTOCHECKBOX "&3-way comparison",IDC_NEWDIFF_FILE_3WAY,50,66,210,10
+END
+
+IDD_NEWDIFF_FOLDER DIALOGEX 0,0,288,88
+STYLE DLG_PAGE_STYLE
+FONT 9,"Segoe UI"
+BEGIN
+    LTEXT "&Left:",IDC_STATIC,7,9,40,10
+    EDITTEXT IDC_NEWDIFF_FOLDER0,50,7,210,13,ES_AUTOHSCROLL
+    PUSHBUTTON "Browse",IDC_NEWDIFF_FOLDER_BROWSE0,264,6,17,15,BS_ICON
+    LTEXT "&Right:",IDC_NEWDIFF_FOLDER_LABEL1,7,28,40,10
+    EDITTEXT IDC_NEWDIFF_FOLDER1,50,26,210,13,ES_AUTOHSCROLL
+    PUSHBUTTON "Browse",IDC_NEWDIFF_FOLDER_BROWSE1,264,25,17,15,BS_ICON
+    LTEXT "&Right:",IDC_NEWDIFF_FOLDER_LABEL2,7,47,40,10
+    EDITTEXT IDC_NEWDIFF_FOLDER2,50,45,210,13,ES_AUTOHSCROLL
+    PUSHBUTTON "Browse",IDC_NEWDIFF_FOLDER_BROWSE2,264,44,17,15,BS_ICON
+    AUTOCHECKBOX "&3-way comparison",IDC_NEWDIFF_FOLDER_3WAY,50,66,210,10
+END
+
+IDD_NEWDIFF_VC DIALOGEX 0,0,288,88
+STYLE DLG_PAGE_STYLE
+FONT 9,"Segoe UI"
+BEGIN
+    LTEXT "&Folder:",IDC_STATIC,7,9,40,10
+    EDITTEXT IDC_NEWDIFF_VC_FOLDER,50,7,210,13,ES_AUTOHSCROLL
+    PUSHBUTTON "Browse",IDC_NEWDIFF_VC_BROWSE,264,6,17,15,BS_ICON
+END
+
+IDD_PREFS DIALOGEX 0,0,350,264
+STYLE DLG_STYLE
+CAPTION "Preferences"
+FONT 9,"Segoe UI"
+BEGIN
+    CONTROL "",IDC_PREFS_TABS,WC_TABCONTROL,WS_TABSTOP|WS_CLIPSIBLINGS,7,7,336,
+            228
+    DEFPUSHBUTTON "OK",IDOK,239,243,50,14
+    PUSHBUTTON "Cancel",IDCANCEL,293,243,50,14
+END
+
+IDD_PREFS_EDITOR DIALOGEX 0,0,328,208
+STYLE DLG_PAGE_STYLE
+FONT 9,"Segoe UI"
+BEGIN
+    GROUPBOX "Font",IDC_STATIC,7,5,314,43
+    AUTOCHECKBOX "Use the system fixed width font",IDC_PREFS_SYSTEM_FONT,14,16,
+            300,10
+    LTEXT "Editor font:",IDC_STATIC,14,31,60,10
+    COMBOBOX IDC_PREFS_FONT,76,29,190,160,
+            CBS_DROPDOWNLIST|CBS_SORT|WS_VSCROLL|WS_TABSTOP
+    EDITTEXT IDC_PREFS_FONT_SIZE_TEXT,272,29,42,13,ES_NUMBER
+    CONTROL "",IDC_PREFS_FONT_SIZE,UPDOWN_CLASS,SPIN_STYLE,300,29,11,13
+    GROUPBOX "Display",IDC_STATIC,7,52,314,102
+    LTEXT "Tab width:",IDC_STATIC,14,65,60,10
+    EDITTEXT IDC_PREFS_TAB_WIDTH_TEXT,76,63,42,13,ES_NUMBER
+    CONTROL "",IDC_PREFS_TAB_WIDTH,UPDOWN_CLASS,SPIN_STYLE,104,63,11,13
+    AUTOCHECKBOX "Insert spaces instead of tabs",IDC_PREFS_INSERT_SPACES,14,80,
+            300,10
+    AUTOCHECKBOX "Show line numbers",IDC_PREFS_LINE_NUMBERS,14,92,300,10
+    AUTOCHECKBOX "Show visible whitespace",IDC_PREFS_WHITESPACE,14,104,300,10
+    AUTOCHECKBOX "Highlight current line",IDC_PREFS_CURRENT_LINE,14,116,300,10
+    AUTOCHECKBOX "Enable text wrapping",IDC_PREFS_WRAP_LINES,14,128,300,10
+    AUTOCHECKBOX "Show overview map",IDC_PREFS_OVERVIEW_MAP,14,140,300,10
+    GROUPBOX "External Editor",IDC_STATIC,7,158,314,44
+    AUTOCHECKBOX "Use default system editor",IDC_PREFS_SYSTEM_EDITOR,14,169,300,
+            10
+    LTEXT "Editor command:",IDC_STATIC,14,185,60,10
+    EDITTEXT IDC_PREFS_CUSTOM_EDITOR,76,183,238,13,ES_AUTOHSCROLL
+END
+
+IDD_PREFS_COMPARISON DIALOGEX 0,0,328,208
+STYLE DLG_PAGE_STYLE
+FONT 9,"Segoe UI"
+BEGIN
+    GROUPBOX "File Comparisons",IDC_STATIC,7,5,314,28
+    AUTOCHECKBOX "Ignore blank lines when comparing files",
+            IDC_PREFS_BLANK_LINES,14,17,300,10
+    GROUPBOX "Folder Comparisons",IDC_STATIC,7,38,314,106
+    AUTOCHECKBOX "Compare files based only on size and timestamp",
+            IDC_PREFS_SHALLOW,14,50,300,10
+    LTEXT "Timestamp resolution:",IDC_STATIC,14,66,80,10
+    COMBOBOX IDC_PREFS_TIME_RESOLUTION,96,64,120,100,
+            CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP
+    AUTOCHECKBOX "Ignore symbolic links",IDC_PREFS_SYMLINKS,14,82,300,10
+    AUTOCHECKBOX "Apply text filters during folder comparisons",
+            IDC_PREFS_FILTER_TEXT,14,94,300,10
+    AUTOCHECKBOX "Show the size column",IDC_PREFS_SHOW_SIZE,14,106,300,10
+    AUTOCHECKBOX "Show the modification time column",IDC_PREFS_SHOW_TIME,14,118,
+            300,10
+    AUTOCHECKBOX "Show the permissions column",IDC_PREFS_SHOW_PERMS,14,130,300,
+            10
+END
+
+IDD_PREFS_VC DIALOGEX 0,0,328,208
+STYLE DLG_PAGE_STYLE
+FONT 9,"Segoe UI"
+BEGIN
+    LTEXT "Order when comparing file versions:",IDC_STATIC,7,9,140,10
+    COMBOBOX IDC_PREFS_VERSION_ORDER,152,7,169,60,
+            CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP
+    LTEXT "Order for three-way merges:",IDC_STATIC,7,27,140,10
+    COMBOBOX IDC_PREFS_MERGE_ORDER,152,25,169,60,
+            CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP
+    AUTOCHECKBOX "Show right margin at column:",IDC_PREFS_SHOW_MARGIN,7,45,140,
+            10
+    EDITTEXT IDC_PREFS_MARGIN_TEXT,152,43,42,13,ES_NUMBER
+    CONTROL "",IDC_PREFS_MARGIN,UPDOWN_CLASS,SPIN_STYLE,180,43,11,13
+    AUTOCHECKBOX "Automatically break lines at right margin on commit",
+            IDC_PREFS_BREAK_MESSAGE,7,62,314,10
+END
+
+IDD_PREFS_FILTERS_FILE DIALOGEX 0,0,328,208
+STYLE DLG_PAGE_STYLE
+FONT 9,"Segoe UI"
+BEGIN
+    LTEXT "When performing folder comparisons, you may filter out files and folders by name. Each pattern is a list of shell style wildcards separated by spaces.",
+            IDC_STATIC,7,7,314,18
+    CONTROL "",IDC_PREFS_FILE_FILTERS,WC_LISTVIEW,TABLE_STYLE,7,29,314,152
+    PUSHBUTTON "&Add",IDC_PREFS_FILE_FILTER_ADD,7,187,50,14
+    PUSHBUTTON "&Remove",IDC_PREFS_FILE_FILTER_REMOVE,61,187,50,14
+END
+
+IDD_PREFS_FILTERS_TEXT DIALOGEX 0,0,328,208
+STYLE DLG_PAGE_STYLE
+FONT 9,"Segoe UI"
+BEGIN
+    LTEXT "When performing file comparisons, you may ignore certain types of changes. Each pattern here is a regular expression; text matching it is removed before the comparison. If the expression contains groups, only the groups are replaced.",
+            IDC_STATIC,7,7,314,27
+    CONTROL "",IDC_PREFS_TEXT_FILTERS,WC_LISTVIEW,TABLE_STYLE,7,38,314,143
+    PUSHBUTTON "A&dd",IDC_PREFS_TEXT_FILTER_ADD,7,187,50,14
+    PUSHBUTTON "R&emove",IDC_PREFS_TEXT_FILTER_REMOVE,61,187,50,14
+END
+
+IDD_PREFS_NEWVERSION DIALOGEX 0,0,328,208
+STYLE DLG_PAGE_STYLE
+FONT 9,"Segoe UI"
+BEGIN
+    GROUPBOX "Automatically Check for a New Version",IDC_STATIC,7,5,314,78
+    AUTORADIOBUTTON "Never",IDC_PREFS_NEWVER_NEVER,14,17,300,10,
+            WS_GROUP|WS_TABSTOP
+    AUTORADIOBUTTON "On startup",IDC_PREFS_NEWVER_STARTUP,14,30,300,10
+    AUTORADIOBUTTON "Daily",IDC_PREFS_NEWVER_DAILY,14,43,300,10
+    AUTORADIOBUTTON "Monthly",IDC_PREFS_NEWVER_MONTHLY,14,56,300,10
+    AUTORADIOBUTTON "Yearly",IDC_PREFS_NEWVER_YEARLY,14,69,300,10
+    PUSHBUTTON "Check &Now...",IDC_PREFS_NEWVER_CHECK_NOW,251,89,70,14,WS_GROUP
+END
+
+IDD_PATCH DIALOGEX 0,0,400,280
+STYLE DLG_SIZE_STYLE
+CAPTION "Format as Patch"
+FONT 9,"Segoe UI"
+BEGIN
+    GROUPBOX "Use differences between:",IDC_PATCH_SIDE,7,5,386,28
+    AUTORADIOBUTTON "&Left and middle panes",IDC_PATCH_LEFT,14,17,120,10,
+            WS_GROUP|WS_TABSTOP
+    AUTORADIOBUTTON "&Middle and right panes",IDC_PATCH_RIGHT,140,17,120,10
+    AUTOCHECKBOX "&Reverse patch direction",IDC_PATCH_REVERSE,7,39,200,10,
+            WS_GROUP
+    EDITTEXT IDC_PATCH_TEXT,7,54,386,199,
+            ES_MULTILINE|ES_READONLY|ES_AUTOVSCROLL|ES_AUTOHSCROLL|WS_VSCROLL|WS_HSCROLL
+    PUSHBUTTON "&Copy to Clipboard",IDC_PATCH_COPY,7,259,75,14
+    PUSHBUTTON "&Save Patch...",IDC_PATCH_SAVE,86,259,65,14
+    DEFPUSHBUTTON "Close",IDCANCEL,343,259,50,14
+END
+
+IDD_COMMIT DIALOGEX 0,0,340,226
+STYLE DLG_SIZE_STYLE
+CAPTION "Commit"
+FONT 9,"Segoe UI"
+BEGIN
+    LTEXT "Committing files:",IDC_COMMIT_FILES_LABEL,7,7,326,10
+    EDITTEXT IDC_COMMIT_FILES,7,18,326,48,
+            ES_MULTILINE|ES_READONLY|ES_AUTOVSCROLL|ES_AUTOHSCROLL|WS_VSCROLL
+    LTEXT "Commit &message:",IDC_COMMIT_MESSAGE_LABEL,7,72,326,10
+    EDITTEXT IDC_COMMIT_MESSAGE,7,83,326,94,
+            ES_MULTILINE|ES_WANTRETURN|ES_AUTOVSCROLL|WS_VSCROLL
+    LTEXT "&Previous logs:",IDC_COMMIT_HISTORY_LABEL,7,185,55,10
+    COMBOBOX IDC_COMMIT_HISTORY,64,183,269,160,
+            CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP
+    DEFPUSHBUTTON "OK",IDOK,229,205,50,14
+    PUSHBUTTON "Cancel",IDCANCEL,283,205,50,14
+END
+
+IDD_NEWVERSION DIALOGEX 0,0,280,104
+STYLE DLG_STYLE
+CAPTION "Version Check"
+FONT 9,"Segoe UI"
+BEGIN
+    CTEXT "",IDC_NEWVERSION_CONNECT,7,7,16,11
+    LTEXT "Connecting to www.weldmerge.org",IDC_STATIC,26,7,247,10
+    CTEXT "",IDC_NEWVERSION_READING,7,20,16,11
+    LTEXT "Reading the latest version",IDC_STATIC,26,20,247,10
+    CTEXT "",IDC_NEWVERSION_CHECK,7,33,16,11
+    LTEXT "Checking against this version",IDC_STATIC,26,33,247,10
+    LTEXT "",IDC_NEWVERSION_RESULT,7,50,172,28,SS_NOPREFIX
+    PUSHBUTTON "Open &Download Page...",IDC_NEWVERSION_DOWNLOAD,183,53,90,14
+    DEFPUSHBUTTON "OK",IDOK,169,83,50,14
+    PUSHBUTTON "Cancel",IDCANCEL,223,83,50,14
+END
