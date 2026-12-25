@@ -219,7 +219,7 @@ static void NDD_RethinkGUI(void)
  *    removed).
  *
  * RETURNS:
- *    The path or "" if the input is empty.
+ *    The path (with '/' separators) or "" if the input is empty.
  *
  * SEE ALSO:
  *
@@ -234,7 +234,8 @@ static std::string NDD_GetPath(e_UINDD_TextInputType Input)
     Start=Text.find_first_not_of(Spaces);
     if(Start==std::string::npos)
         return "";
-    return Text.substr(Start,Text.find_last_not_of(Spaces)-Start+1);
+    return OS_FromNativePath(Text.substr(Start,
+            Text.find_last_not_of(Spaces)-Start+1));
 }
 
 /*******************************************************************************
@@ -325,7 +326,8 @@ static void NDD_BrowseForFile(int Pane)
         Path=m_NDD_Req->LastFileDirs[Pane];
     if(!UIOpenFileReq("Select File",Path))
         return;
-    UISetTextCtrlText(UINDD_GetTextInput(m_NDD_FileInputs[Pane]),Path);
+    UISetTextCtrlText(UINDD_GetTextInput(m_NDD_FileInputs[Pane]),
+            OS_ToNativePath(Path));
     m_NDD_Req->LastFileDirs[Pane]=OS_DirName(OS_NormPath(Path));
 }
 
@@ -339,7 +341,7 @@ static void NDD_BrowseForFolder(e_UINDD_TextInputType Input,
         Path=LastDir;
     if(!UIOpenDirReq("Select Folder",Path))
         return;
-    UISetTextCtrlText(UINDD_GetTextInput(Input),Path);
+    UISetTextCtrlText(UINDD_GetTextInput(Input),OS_ToNativePath(Path));
     LastDir=Path;
 }
 

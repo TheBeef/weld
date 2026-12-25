@@ -200,7 +200,7 @@ std::string VCView::GetLabel(void)
 
 std::string VCView::GetToolTip(void)
 {
-    return Location;
+    return OS_ToNativePath(Location);
 }
 
 /*******************************************************************************
@@ -235,7 +235,7 @@ void VCView::SetLocation(const std::string &Path)
 
     delete VC;
     VC=VC_FindForLocation(Location,VCNames);
-    UIVCV_SetLocation(View,Location.c_str());
+    UIVCV_SetLocation(View,OS_ToNativePath(Location).c_str());
     Current=-1;
     for(r=0;r<VCNames.size();r++)
         if(VC!=NULL && VCNames[r]==VC->GetName())
@@ -249,7 +249,7 @@ void VCView::SetLocation(const std::string &Path)
         Msg.MsgID=MSG_NO_VC;
         Msg.Level=e_UIMsgLevel_Warning;
         Msg.Primary="No valid version control system found in this folder";
-        Msg.Secondary=Location;
+        Msg.Secondary=OS_ToNativePath(Location);
         UIVCV_ShowMessage(View,Msg);
         CmdStatesChanged();
         return;
@@ -428,7 +428,7 @@ t_UIVCVRow *VCView::AddNodeRow(t_UIVCVRow *Parent,const VCEntry &Entry,
 
     Row=UIVCV_AddRow(View,Parent,(uintptr_t)Node);
     Node->Row=Row;
-    Info.Name=Entry.Name;
+    Info.Name=OS_ToNativePath(Entry.Name);  // The root's name is its path
     Info.State=Entry.State;
     Info.IsDir=Entry.IsDir;
     Info.IsPlaceholder=Placeholder;
@@ -437,9 +437,12 @@ t_UIVCVRow *VCView::AddNodeRow(t_UIVCVRow *Parent,const VCEntry &Entry,
     Info.Location="";
     if(!Placeholder && Parent!=NULL)
     {
+        /* Renamed files have their old and new paths in 'Options' (the root
+           has a message about commits instead) */
+        Info.Extra=OS_ToNativePath(Entry.Options);
         Dir=DirCmp_DirName(Entry.Path);
         if(Dir!=Root && Dir.size()>Root.size())
-            Info.Location=Dir.substr(Root.size()+1);
+            Info.Location=OS_ToNativePath(Dir.substr(Root.size()+1));
     }
     UIVCV_SetRow(View,Row,Info);
     return Row;
@@ -759,6 +762,8 @@ void VCView::RunDiff(const std::string &Path)
 void VCView::RunCommands(const std::vector<VCCommand> &Cmds)
 {
     std::vector<std::string> Args;
+    std::vector<std::string> ShownArgs;     // 'Args' as shown to the user
+    std::string File;
     std::string Line;
     OSProcessResult Res;
     unsigned int c;
@@ -770,23 +775,25 @@ void VCView::RunCommands(const std::vector<VCCommand> &Cmds)
     for(c=0;c<Cmds.size();c++)
     {
         Args=Cmds[c].Args;
+        ShownArgs=Args;
         for(a=0;a<Cmds[c].Files.size();a++)
         {
-            Args.push_back(OS_RelPath(Cmds[c].Files[a],
-                    Cmds[c].WorkingDir));
+            File=OS_RelPath(Cmds[c].Files[a],Cmds[c].WorkingDir);
+            Args.push_back(File);
+            ShownArgs.push_back(OS_ToNativePath(File));
         }
         Line="";
-        for(a=0;a<Args.size();a++)
+        for(a=0;a<ShownArgs.size();a++)
         {
             if(a>0)
                 Line+=" ";
-            if(Args[a].find_first_of(" \t")!=std::string::npos)
-                Line+="\""+Args[a]+"\"";
+            if(ShownArgs[a].find_first_of(" \t")!=std::string::npos)
+                Line+="\""+ShownArgs[a]+"\"";
             else
-                Line+=Args[a];
+                Line+=ShownArgs[a];
         }
         UIVCV_AddConsoleText(View,e_UIVCVConsole_Command,
-                Line+" (in "+Cmds[c].WorkingDir+")\n");
+                Line+" (in "+OS_ToNativePath(Cmds[c].WorkingDir)+")\n");
         Res=OS_RunProcess(Args,Cmds[c].WorkingDir);
         if(!Res.Started)
         {
@@ -1087,7 +1094,7 @@ void VCView::HandleCmd(e_CmdType Cmd)
         case e_Cmd_CopyFullPath:
             Sel=SelectedNodes();
             if(!Sel.empty())
-                UICopyToClipboard(Sel[0]->Entry.Path);
+                UICopyToClipboard(OS_ToNativePath(Sel[0]->Entry.Path));
         break;
         case e_Cmd_VCShowModified:
             g_Settings.VCShowModified=!g_Settings.VCShowModified;

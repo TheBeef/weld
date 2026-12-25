@@ -116,6 +116,74 @@ std::string OS_PathStr(const std::filesystem::path &Path)
 
 /*******************************************************************************
  * NAME:
+ *    OS_ToNativePath
+ *
+ * SYNOPSIS:
+ *    std::string OS_ToNativePath(const std::string &Path);
+ *
+ * PARAMETERS:
+ *    Path [I] -- One of our paths ('/' as the separator)
+ *
+ * FUNCTION:
+ *    Converts one of our paths to how the user expects to see it on this
+ *    OS ("C:/foo" -> "C:\foo" on Windows).  On other OS's the path isn't
+ *    changed.
+ *
+ * RETURNS:
+ *    The path to show to the user.
+ *
+ * NOTES:
+ *    This is only for showing to the user (labels, messages, inputs, the
+ *    clipboard).  Don't pass text that isn't a path, any '/' in it will be
+ *    changed.
+ *
+ * SEE ALSO:
+ *    OS_FromNativePath()
+ ******************************************************************************/
+std::string OS_ToNativePath(const std::string &Path)
+{
+    std::string Ret;
+    size_t r;
+
+    Ret=Path;
+    if(m_WinPaths)
+    {
+        for(r=0;r<Ret.size();r++)
+            if(Ret[r]=='/')
+                Ret[r]='\\';
+    }
+    return Ret;
+}
+
+/*******************************************************************************
+ * NAME:
+ *    OS_FromNativePath
+ *
+ * SYNOPSIS:
+ *    std::string OS_FromNativePath(const std::string &Path);
+ *
+ * PARAMETERS:
+ *    Path [I] -- The path the user entered
+ *
+ * FUNCTION:
+ *    Converts a path the user entered to one of our paths ("C:\foo" ->
+ *    "C:/foo" on Windows).  On other OS's the path isn't changed ('\' is a
+ *    normal character in a name).  The path isn't changed in any other way
+ *    (see OS_NormPath()).
+ *
+ * RETURNS:
+ *    The path with '/' as the separator.
+ *
+ * SEE ALSO:
+ *    OS_ToNativePath(), OS_NormPath()
+ ******************************************************************************/
+std::string OS_FromNativePath(const std::string &Path)
+{
+    return FixSeps(Path);
+}
+
+/*******************************************************************************
+ * NAME:
  *    OS_IsAbsPath
  *
  * SYNOPSIS:

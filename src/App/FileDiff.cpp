@@ -597,7 +597,8 @@ bool FileDiff::LoadPane(int Pane)
         UIFDV_SetText(View,Pane,"");
         Msg.MsgID=MSG_LOAD_ERROR;
         Msg.Level=e_UIMsgLevel_Error;
-        Msg.Primary="Could not read file "+Panes[Pane].Path;
+        Msg.Primary="Could not read file "+OS_ToNativePath(
+                Panes[Pane].Path);
         Msg.Secondary=Error;
         Msg.Buttons.push_back("Hide");
         UIFDV_ShowMessage(View,Msg);
@@ -688,8 +689,9 @@ bool FileDiff::OpenInPane(int Pane,const std::string &Path)
  *
  * PARAMETERS:
  *    Pane [I] -- The pane the path was entered for
- *    Path [I] -- What the user entered.  If this isn't a full path then it
- *                is from the folder of the file that is in the pane now.
+ *    Path [I] -- What the user entered (with the OS's separators).  If this
+ *                isn't a full path then it is from the folder of the file
+ *                that is in the pane now.
  *
  * FUNCTION:
  *    Handles the user pressing enter in the path box above a pane.  Opens
@@ -715,25 +717,28 @@ void FileDiff::PathEntered(int Pane,const std::string &Path)
         return;
     }
 
-    FullPath=Path;
-    if(!Panes[Pane].Path.empty())
+    FullPath=OS_FromNativePath(Path);
+    if(!Panes[Pane].Path.empty() && !OS_IsAbsPath(FullPath))
     {
-        /* This only uses the folder if 'Path' isn't a full path */
+        /* Don't do this with a full path, the MinGW std::filesystem doesn't
+           know "//server/share" is one and would add our drive to it */
         FullPath=OS_PathStr(OS_Path(OS_DirName(Panes[Pane].Path))/
-                OS_Path(Path));
+                OS_Path(FullPath));
     }
     FullPath=VC_NormPath(FullPath);
 
     if(!OS_Stat(FullPath,Info))
     {
         UIMsgBox(e_UIMsgBox_Error,"Open File",
-                ("Could not find the file "+FullPath).c_str());
+                ("Could not find the file "+OS_ToNativePath(FullPath)).
+                c_str());
         return;
     }
     if(Info.IsDir)
     {
         UIMsgBox(e_UIMsgBox_Error,"Open File",
-                (FullPath+" is a folder, not a file.").c_str());
+                (OS_ToNativePath(FullPath)+" is a folder, not a file.").
+                c_str());
         return;
     }
     if(OpenInPane(Pane,FullPath))
@@ -798,10 +803,10 @@ void FileDiff::RecomputeLabels(void)
         if(!Panes[p].Label.empty())
             Label=Panes[p].Label;
         else
-            Label=Panes[p].Path;
-        Tip=Panes[p].Path;
+            Label=OS_ToNativePath(Panes[p].Path);
+        Tip=OS_ToNativePath(Panes[p].Path);
         if(p==1 && !MergeOutput.empty())
-            Tip+="\nSaves to: "+MergeOutput;
+            Tip+="\nSaves to: "+OS_ToNativePath(MergeOutput);
         UIFDV_SetPaneLabel(View,p,Label.c_str(),Tip.c_str());
     }
     LabelChanged();
@@ -856,7 +861,8 @@ std::string FileDiff::GetToolTip(void)
     {
         if(p>0)
             Ret+="\n";
-        Ret+=Panes[p].Path.empty()?PaneDisplayName(p):Panes[p].Path;
+        Ret+=Panes[p].Path.empty()?PaneDisplayName(p):
+                OS_ToNativePath(Panes[p].Path);
     }
     return Ret;
 }
@@ -3326,7 +3332,7 @@ void FileDiff::HandleCmd(e_CmdType Cmd)
         break;
         case e_Cmd_CopyFullPath:
             if(Pane>=0)
-                UICopyToClipboard(Panes[Pane].Path);
+                UICopyToClipboard(OS_ToNativePath(Panes[Pane].Path));
         break;
         case e_Cmd_OpenFolder:
             if(Pane>=0 && !Panes[Pane].Path.empty())
@@ -3550,7 +3556,8 @@ void FileDiff::CheckPaneOnDisk(int Pane,bool Settled)
         UIFDV_ClearMessage(View,MSG_FILE_CHANGED+Pane);
         Msg.MsgID=MSG_FILE_DELETED+Pane;
         Msg.Level=e_UIMsgLevel_Warning;
-        Msg.Primary="File "+Panes[Pane].Path+" has been deleted";
+        Msg.Primary="File "+OS_ToNativePath(Panes[Pane].Path)+
+                " has been deleted";
         Msg.Secondary="The text is still shown.  Save to write it again.";
         Msg.Buttons.push_back("Hide");
         UIFDV_ShowMessage(View,Msg);
@@ -3566,7 +3573,8 @@ void FileDiff::CheckPaneOnDisk(int Pane,bool Settled)
 
     Msg.MsgID=MSG_FILE_CHANGED+Pane;
     Msg.Level=e_UIMsgLevel_Warning;
-    Msg.Primary="File "+Panes[Pane].Path+" has changed on disk";
+    Msg.Primary="File "+OS_ToNativePath(Panes[Pane].Path)+
+            " has changed on disk";
     Msg.Secondary="Do you want to reload the file?  Your unsaved changes "
             "to it will be lost.";
     Msg.Buttons.push_back("Reload");

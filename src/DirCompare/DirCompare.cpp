@@ -802,7 +802,7 @@ bool DirScanner::Step(std::string &StatusMsg)
     }
     Node=Todo.back();
     Todo.pop_back();
-    StatusMsg="Scanning "+Node->Paths[0];
+    StatusMsg="Scanning "+OS_ToNativePath(Node->Paths[0]);
     ScanFolder(Node);
     if(Todo.empty())
         Done=true;

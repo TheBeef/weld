@@ -18,6 +18,11 @@
  *    OS_Path() / OS_PathStr() to go to and from std::filesystem::path so
  *    Windows doesn't convert the path using the ANSI code page.
  *
+ *    The user expects to see the OS's own separator ('\' on Windows).  Use
+ *    OS_ToNativePath() on a path just before it is shown (or put in an
+ *    input), and OS_FromNativePath() when a path is read from an input.
+ *    Don't store the native version.
+ *
  *    Don't use std::filesystem to take paths apart (parent_path(),
  *    lexically_normal(), etc).  The MinGW version doesn't know about
  *    "//server/share" roots, and turns "//wsl.localhost/Ubuntu/x" into
@@ -81,6 +86,8 @@ bool OS_SetReadOnly(const std::string &Path);
 /* OS/OSPath.cpp (common to all OS's) */
 std::filesystem::path OS_Path(const std::string &Path);
 std::string OS_PathStr(const std::filesystem::path &Path);
+std::string OS_ToNativePath(const std::string &Path);
+std::string OS_FromNativePath(const std::string &Path);
 bool OS_IsAbsPath(const std::string &Path);
 size_t OS_PathRootLen(const std::string &Path);
 std::string OS_NormPath(const std::string &Path);

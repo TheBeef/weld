@@ -21,6 +21,7 @@
 
 /*** HEADER FILES TO INCLUDE  ***/
 #include "App/Dialogs/Dialog_Commit.h"
+#include "OS/OSFile.h"
 #include "UI/UICommitDialog.h"
 #include <stdint.h>
 
@@ -74,7 +75,7 @@ bool RunCommitDialog(t_UIMainWindow *Win,struct CommitRequest &Req)
     m_CTD_Req=&Req;
 
     for(r=0;r<Req.Files.size();r++)
-        Files+=Req.Files[r]+"\n";
+        Files+=OS_ToNativePath(Req.Files[r])+"\n";
     UISetMultiLineTextCtrlText(UICTD_GetMultiLineText(
             e_UICTD_MultiLineText_Files),Files);
     UISetMultiLineTextCtrlText(UICTD_GetMultiLineText(

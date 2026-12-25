@@ -302,7 +302,7 @@ std::string DirDiff::GetToolTip(void)
     {
         if(p>0)
             Ret+="\n";
-        Ret+=Folders[p];
+        Ret+=OS_ToNativePath(Folders[p]);
     }
     return Ret;
 }
@@ -335,7 +335,7 @@ void DirDiff::SetFolders(const std::vector<std::string> &Paths)
     for(p=0;p<NumPanes;p++)
     {
         Folders[p]=VC_NormPath(Paths[p]);
-        UIDDV_SetPaneLabel(View,p,Folders[p].c_str());
+        UIDDV_SetPaneLabel(View,p,OS_ToNativePath(Folders[p]).c_str());
     }
     LabelChanged();
     MakeOptions();      // What pane is the right one may have changed
@@ -698,6 +698,8 @@ void DirDiff::GetCell(DirNode *Node,int Pane,struct UIDDVCell &Cell)
         case e_DirNodeKindMAX:
         default:
             Cell.Kind=e_UIDDVRowKind_Entry;
+            /* The root's name is its path, and links show their target */
+            Cell.Text=OS_ToNativePath(Cell.Text);
         break;
     }
 }
@@ -968,9 +970,9 @@ void DirDiff::CopySelected(int Direction)
             if(OS_Stat(Dst,Info))
             {
                 if(!UIAskYesNo("Replace folder?",("Another folder with the "
-                        "same name already exists:\n"+Dst+"\n\nIf you "
-                        "replace the existing folder, all files in it "
-                        "will be lost.").c_str()))
+                        "same name already exists:\n"+OS_ToNativePath(Dst)+
+                        "\n\nIf you replace the existing folder, all files "
+                        "in it will be lost.").c_str()))
                 {
                     continue;
                 }
@@ -984,7 +986,8 @@ void DirDiff::CopySelected(int Direction)
         if(EC)
         {
             UIMsgBox(e_UIMsgBox_Error,"Error copying file",("Couldn't copy "+
-                    Src+"\nto "+Dst+".\n\n"+EC.message()).c_str());
+                    OS_ToNativePath(Src)+"\nto "+OS_ToNativePath(Dst)+
+                    ".\n\n"+EC.message()).c_str());
         }
         RescanNode(Sel[r]);
     }
@@ -1038,8 +1041,8 @@ void DirDiff::RenameSelected(void)
     Src=Sel[0]->Paths[Pane];
     OldName=DirCmp_BaseName(Src);
     Name=OldName;
-    if(!UIAskString("Rename",("New name for:\n"+Src).c_str(),Name) ||
-            Name.empty() || Name==OldName)
+    if(!UIAskString("Rename",("New name for:\n"+OS_ToNativePath(Src)).
+            c_str(),Name) || Name.empty() || Name==OldName)
     {
         return;
     }
@@ -1060,7 +1063,7 @@ void DirDiff::RenameSelected(void)
             std::filesystem::equivalent(OS_Path(Src),OS_Path(Dst),EC)))
     {
         UIMsgBox(e_UIMsgBox_Error,"Error renaming",("There is already a file "
-                "or folder named:\n"+Dst).c_str());
+                "or folder named:\n"+OS_ToNativePath(Dst)).c_str());
         return;
     }
 
@@ -1068,8 +1071,9 @@ void DirDiff::RenameSelected(void)
     std::filesystem::rename(OS_Path(Src),OS_Path(Dst),EC);
     if(EC)
     {
-        UIMsgBox(e_UIMsgBox_Error,"Error renaming",("Couldn't rename "+Src+
-                "\nto "+Dst+".\n\n"+EC.message()).c_str());
+        UIMsgBox(e_UIMsgBox_Error,"Error renaming",("Couldn't rename "+
+                OS_ToNativePath(Src)+"\nto "+OS_ToNativePath(Dst)+".\n\n"+
+                EC.message()).c_str());
         return;
     }
 
@@ -1264,7 +1268,7 @@ void DirDiff::DeleteSelected(void)
         {
             ToDo.push_back(Sel[r]);
             if(ToDo.size()<=10)
-                List+="\n    "+Sel[r]->Paths[Pane];
+                List+="\n    "+OS_ToNativePath(Sel[r]->Paths[Pane]);
         }
     }
     if(ToDo.empty())
@@ -1282,8 +1286,8 @@ void DirDiff::DeleteSelected(void)
         std::filesystem::remove_all(OS_Path(ToDo[r]->Paths[Pane]),EC);
         if(EC)
         {
-            UIMsgBox(e_UIMsgBox_Error,"Error deleting",(ToDo[r]->Paths[Pane]+
-                    "\n\n"+EC.message()).c_str());
+            UIMsgBox(e_UIMsgBox_Error,"Error deleting",(OS_ToNativePath(
+                    ToDo[r]->Paths[Pane])+"\n\n"+EC.message()).c_str());
         }
     }
     for(r=0;r<ToDo.size();r++)
@@ -1755,7 +1759,7 @@ void DirDiff::HandleCmd(e_CmdType Cmd)
             Pane=UIDDV_GetFocusedPane(View);
             Sel=SelectedNodes();
             if(Pane>=0 && !Sel.empty())
-                UICopyToClipboard(Sel[0]->Paths[Pane]);
+                UICopyToClipboard(OS_ToNativePath(Sel[0]->Paths[Pane]));
         break;
         case e_Cmd_SwapPanes:
             if(NumPanes==2)
