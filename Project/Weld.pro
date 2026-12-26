@@ -52,6 +52,7 @@ HEADERS += \
     ../src/Diff/Differ.h \
     ../src/Diff/Merger.h \
     ../src/Diff/Myers.h \
+    ../src/Diff/PatchFile.h \
     ../src/Diff/UnifiedDiff.h \
     ../src/DirCompare/DirCompare.h \
     ../src/DirCompare/FileState.h \
@@ -61,7 +62,9 @@ HEADERS += \
     ../src/OS/OSSocket.h \
     ../src/Session/Session.h \
     ../src/Settings/Settings.h \
-    ../src/VC/VC.h
+    ../src/VC/VC.h \
+    ../src/VFS/VFS.h \
+    ../src/VFS/VirtualFolder.h
 
 SOURCES += \
     ../src/App/App.cpp \
@@ -82,6 +85,7 @@ SOURCES += \
     ../src/Diff/Differ.cpp \
     ../src/Diff/Merger.cpp \
     ../src/Diff/Myers.cpp \
+    ../src/Diff/PatchFile.cpp \
     ../src/Diff/UnifiedDiff.cpp \
     ../src/DirCompare/DirCompare.cpp \
     ../src/Filters/Filters.cpp \
@@ -93,7 +97,10 @@ SOURCES += \
     ../src/VC/VC_Darcs.cpp \
     ../src/VC/VC_Git.cpp \
     ../src/VC/VC_Mercurial.cpp \
-    ../src/VC/VC_SVN.cpp
+    ../src/VC/VC_SVN.cpp \
+    ../src/VFS/PatchFolder.cpp \
+    ../src/VFS/VFS.cpp \
+    ../src/VFS/VirtualFolder.cpp
 
 #### Operating system layer ####
 SOURCES += ../src/OS/OSPath.cpp

@@ -34,6 +34,7 @@ typedef enum
     e_NewDiff_File=0,
     e_NewDiff_Folder,
     e_NewDiff_VC,
+    e_NewDiff_Patch,            // Paths: the folder, the patch file
     e_NewDiffMAX
 } e_NewDiffType;
 
@@ -47,6 +48,8 @@ struct NewDiffRequest
     std::string LastFileDirs[3];
     std::string LastFolderDirs[3];
     std::string LastVCDir;
+    std::string LastPatchFolderDir;
+    std::string LastPatchFileDir;
 };
 
 /***  CLASS DEFINITIONS                ***/

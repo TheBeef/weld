@@ -38,6 +38,7 @@
 #include "UI/UISystem.h"
 #include "Version.h"
 #include "VC/VC.h"
+#include "VFS/VFS.h"
 #include <algorithm>
 
 /*** DEFINES                  ***/
@@ -342,6 +343,91 @@ DirDiff *MainWindow::OpenDirDiff(const std::vector<std::string> &Paths)
 
 /*******************************************************************************
  * NAME:
+ *    MainWindow::OpenPatchDiff
+ *
+ * SYNOPSIS:
+ *    DirDiff *MainWindow::OpenPatchDiff(const std::string &Folder,
+ *          const std::string &PatchFile);
+ *
+ * PARAMETERS:
+ *    Folder [I] -- The folder with the existing files
+ *    PatchFile [I] -- The .patch file
+ *
+ * FUNCTION:
+ *    Opens a new folder comparison tab with the existing folder on the left
+ *    and what it would look like with the patch applied on the right.  The
+ *    right side is a virtual folder, nothing is written to the disk.
+ *
+ *    If the patch can't be used at all the user is told.
+ *
+ * RETURNS:
+ *    The new folder comparison or NULL on error.
+ *
+ * SEE ALSO:
+ *    MainWindow::OpenDirDiff(), VFS.h
+ ******************************************************************************/
+DirDiff *MainWindow::OpenPatchDiff(const std::string &Folder,
+        const std::string &PatchFile)
+{
+    std::vector<struct PatchEntry> Entries;
+    std::vector<std::string> Problems;
+    std::vector<std::string> Paths;
+    struct TextFileInfo Info;
+    std::string Data;
+    std::string Text;
+    std::string Error;
+    t_VFSHold Patched;
+    DirDiff *DD;
+
+    if(!OS_ReadWholeFile(PatchFile,Data))
+    {
+        UIMsgBox(e_UIMsgBox_Error,"Could not open patch",
+                ("Couldn't read "+OS_ToNativePath(PatchFile)+":\n"+
+                OS_GetLastErrorString()).c_str());
+        return NULL;
+    }
+
+    /* Redirecting to a file in PowerShell makes a UTF-16 file.  Don't do this
+       with other files, it would change the line endings. */
+    if(LoadTextFile(PatchFile,Text,Info,Error) &&
+            (Info.Encoding==e_TextEnc_UTF16LE ||
+            Info.Encoding==e_TextEnc_UTF16BE))
+    {
+        Data=Text;
+    }
+
+    if(!ParsePatch(Data,Entries,Problems))
+    {
+        Error=OS_ToNativePath(PatchFile)+" doesn't have any changes that can "
+                "be shown.";
+        if(Problems.empty())
+            Error+="  It may not be a patch file.";
+        else
+            Error+="\n\n"+Problems[0];
+        UIMsgBox(e_UIMsgBox_Error,"Could not open patch",Error.c_str());
+        return NULL;
+    }
+
+    Patched=VFS_NewFolder(Folder,OS_BaseName(PatchFile));
+    VFS_ApplyPatch(Patched,Entries,Problems);
+
+    DD=new DirDiff(this,2);
+    if(!DD->Init())
+    {
+        delete DD;
+        return NULL;
+    }
+    AddDoc(DD);
+    DD->SetPatch(Patched,Problems);
+    Paths.push_back(Folder);
+    Paths.push_back(VFS_GetRoot(Patched));
+    DD->SetFolders(Paths);
+    UpdateTabLabel(DD);
+    return DD;
+}
+
+/*******************************************************************************
+ * NAME:
  *    MainWindow::OpenVCView
  *
  * SYNOPSIS:
@@ -500,6 +586,8 @@ void MainWindow::NewComparison(void)
         Req.LastFolderDirs[r]=*FolderDirs[r];
     }
     Req.LastVCDir=g_Session.NewDiffVCDir;
+    Req.LastPatchFolderDir=g_Session.NewDiffPatchFolderDir;
+    Req.LastPatchFileDir=g_Session.NewDiffPatchFileDir;
 
     Accepted=RunNewDiffDialog(UIWin,Req);
 
@@ -516,9 +604,15 @@ void MainWindow::NewComparison(void)
         *FileDirs[r]=Req.LastFileDirs[r];
         *FolderDirs[r]=Req.LastFolderDirs[r];
     }
-    if(g_Session.NewDiffVCDir!=Req.LastVCDir)
+    if(g_Session.NewDiffVCDir!=Req.LastVCDir ||
+            g_Session.NewDiffPatchFolderDir!=Req.LastPatchFolderDir ||
+            g_Session.NewDiffPatchFileDir!=Req.LastPatchFileDir)
+    {
         Changed=true;
+    }
     g_Session.NewDiffVCDir=Req.LastVCDir;
+    g_Session.NewDiffPatchFolderDir=Req.LastPatchFolderDir;
+    g_Session.NewDiffPatchFileDir=Req.LastPatchFileDir;
     if(Changed)
         SaveSession();
 
@@ -540,6 +634,9 @@ void MainWindow::NewComparison(void)
         break;
         case e_NewDiff_VC:
             OpenVCView(Req.Paths[0]);
+        break;
+        case e_NewDiff_Patch:
+            OpenPatchDiff(Req.Paths[0],Req.Paths[1]);
         break;
         case e_NewDiffMAX:
         default:
@@ -1118,12 +1215,20 @@ void MainWindow::CloseDoc(Doc *D)
 bool MainWindow::CloseAll(void)
 {
     unsigned int r;
+    int Pass;
 
-    for(r=0;r<Docs.size();r++)
+    /* Do the folder comparisons last.  Saving a file from a patch only saves
+       it to memory, so the folder needs to see that it isn't on the disk. */
+    for(Pass=0;Pass<2;Pass++)
     {
-        UIMW_SetCurrentTab(UIWin,Docs[r]->GetTabContent());
-        if(!Docs[r]->RequestClose())
-            return false;
+        for(r=0;r<Docs.size();r++)
+        {
+            if((Docs[r]->GetDocType()==e_DocType_DirDiff)!=(Pass==1))
+                continue;
+            UIMW_SetCurrentTab(UIWin,Docs[r]->GetTabContent());
+            if(!Docs[r]->RequestClose())
+                return false;
+        }
     }
     return true;
 }

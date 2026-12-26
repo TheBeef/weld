@@ -487,7 +487,8 @@ static bool RunFileDialog(REFCLSID Type,FILEOPENDIALOGOPTIONS ExtraOpts,
  *    UIOpenFileReq
  *
  * SYNOPSIS:
- *    bool UIOpenFileReq(const char *Title,std::string &Path);
+ *    bool UIOpenFileReq(const char *Title,std::string &Path,
+ *          const char *Filters);
  *    bool UISaveFileReq(const char *Title,std::string &Path,
  *          const char *Filters);
  *    bool UIOpenDirReq(const char *Title,std::string &Path);
@@ -510,10 +511,10 @@ static bool RunFileDialog(REFCLSID Type,FILEOPENDIALOGOPTIONS ExtraOpts,
  * SEE ALSO:
  *
  ******************************************************************************/
-bool UIOpenFileReq(const char *Title,std::string &Path)
+bool UIOpenFileReq(const char *Title,std::string &Path,const char *Filters)
 {
     return RunFileDialog(CLSID_FileOpenDialog,FOS_FILEMUSTEXIST|
-            FOS_PATHMUSTEXIST,Title,NULL,Path);
+            FOS_PATHMUSTEXIST,Title,Filters,Path);
 }
 
 bool UISaveFileReq(const char *Title,std::string &Path,const char *Filters)

@@ -276,7 +276,8 @@ static QString ConvertFilters(const char *Filters)
  *    UIOpenFileReq
  *
  * SYNOPSIS:
- *    bool UIOpenFileReq(const char *Title,std::string &Path);
+ *    bool UIOpenFileReq(const char *Title,std::string &Path,
+ *          const char *Filters);
  *    bool UISaveFileReq(const char *Title,std::string &Path,
  *          const char *Filters);
  *    bool UIOpenDirReq(const char *Title,std::string &Path);
@@ -299,12 +300,12 @@ static QString ConvertFilters(const char *Filters)
  * SEE ALSO:
  *
  ******************************************************************************/
-bool UIOpenFileReq(const char *Title,std::string &Path)
+bool UIOpenFileReq(const char *Title,std::string &Path,const char *Filters)
 {
     QString Res;
 
     Res=QFileDialog::getOpenFileName(ParentWidget(),QString::fromUtf8(Title),
-            QString::fromStdString(Path));
+            QString::fromStdString(Path),ConvertFilters(Filters));
     if(Res.isEmpty())
         return false;
     Path=Res.toStdString();

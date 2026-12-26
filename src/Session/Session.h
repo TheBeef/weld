@@ -44,6 +44,8 @@ struct Session
     std::string NewDiffFolderDir1;      // Folder, middle / right
     std::string NewDiffFolderDir2;      // Folder, right (3 way)
     std::string NewDiffVCDir;           // Version control
+    std::string NewDiffPatchFolderDir;  // Patch, folder
+    std::string NewDiffPatchFileDir;    // Patch, patch file
 
     /* New version check */
     int64_t NextCheckTime;              // When to check next (seconds since the epoch, 0 = not set)

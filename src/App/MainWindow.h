@@ -70,6 +70,8 @@ class MainWindow
         FileDiff *OpenFileDiff(const std::vector<std::string> &Paths,
                 const struct FileDiffOptions *Opts);
         DirDiff *OpenDirDiff(const std::vector<std::string> &Paths);
+        DirDiff *OpenPatchDiff(const std::string &Folder,
+                const std::string &PatchFile);
         VCView *OpenVCView(const std::string &Path);
         bool OpenPaths(const std::vector<std::string> &Paths);
         void NewComparison(void);

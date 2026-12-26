@@ -38,6 +38,7 @@ typedef enum
     e_UINDD_Page_File=0,
     e_UINDD_Page_Folder,
     e_UINDD_Page_VC,
+    e_UINDD_Page_Patch,
     e_UINDD_PageMAX
 } e_UINDD_PageType;
 
@@ -50,6 +51,8 @@ typedef enum
     e_UINDD_Button_FolderBrowse1,
     e_UINDD_Button_FolderBrowse2,
     e_UINDD_Button_VCBrowse,
+    e_UINDD_Button_PatchFolderBrowse,
+    e_UINDD_Button_PatchFileBrowse,
     e_UINDD_ButtonMAX
 } e_UINDD_ButtonType;
 
@@ -69,6 +72,8 @@ typedef enum
     e_UINDD_TextInput_Folder1,
     e_UINDD_TextInput_Folder2,
     e_UINDD_TextInput_VCFolder,
+    e_UINDD_TextInput_PatchFolder,
+    e_UINDD_TextInput_PatchFile,
     e_UINDD_TextInputMAX
 } e_UINDD_TextInputType;
 

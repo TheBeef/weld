@@ -78,6 +78,8 @@ static const struct SessionEntry m_SessionTable[]=
     STR_SESSION(NewDiffFolderDir1),
     STR_SESSION(NewDiffFolderDir2),
     STR_SESSION(NewDiffVCDir),
+    STR_SESSION(NewDiffPatchFolderDir),
+    STR_SESSION(NewDiffPatchFileDir),
     INT64_SESSION(NextCheckTime),
 };
 
@@ -110,6 +112,8 @@ void SetDefaultSession(struct Session &S)
     S.NewDiffFolderDir1="";
     S.NewDiffFolderDir2="";
     S.NewDiffVCDir="";
+    S.NewDiffPatchFolderDir="";
+    S.NewDiffPatchFileDir="";
     S.NextCheckTime=0;
 }
 

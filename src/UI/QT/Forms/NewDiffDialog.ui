@@ -75,6 +75,26 @@
        <item row="1" column="1"><spacer name="VCSpacer"><property name="orientation"><enum>Qt::Vertical</enum></property></spacer></item>
       </layout>
      </widget>
+     <widget class="QWidget" name="PatchTab">
+      <attribute name="title"><string>Patch</string></attribute>
+      <layout class="QGridLayout" name="PatchLayout">
+       <item row="0" column="0"><widget class="QLabel" name="PatchFolderLabel"><property name="text"><string>&amp;Folder:</string></property><property name="buddy"><cstring>PatchFolder</cstring></property></widget></item>
+       <item row="0" column="1"><widget class="QLineEdit" name="PatchFolder"/></item>
+       <item row="0" column="2"><widget class="QToolButton" name="PatchFolderBrowse"><property name="text"><string>...</string></property>
+            <property name="icon">
+             <iconset resource="../Icons/Icons.qrc">
+              <normaloff>:/silk/folder.png</normaloff>:/silk/folder.png</iconset>
+            </property></widget></item>
+       <item row="1" column="0"><widget class="QLabel" name="PatchFileLabel"><property name="text"><string>&amp;Patch file:</string></property><property name="buddy"><cstring>PatchFile</cstring></property></widget></item>
+       <item row="1" column="1"><widget class="QLineEdit" name="PatchFile"/></item>
+       <item row="1" column="2"><widget class="QToolButton" name="PatchFileBrowse"><property name="text"><string>...</string></property>
+            <property name="icon">
+             <iconset resource="../Icons/Icons.qrc">
+              <normaloff>:/silk/folder_page.png</normaloff>:/silk/folder_page.png</iconset>
+            </property></widget></item>
+       <item row="2" column="1"><spacer name="PatchSpacer"><property name="orientation"><enum>Qt::Vertical</enum></property></spacer></item>
+      </layout>
+     </widget>
     </widget>
    </item>
    <item>

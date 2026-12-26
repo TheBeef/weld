@@ -34,6 +34,7 @@
 #include "Filters/Filters.h"
 #include "UI/UIFileDiffView.h"
 #include "UI/UISystem.h"
+#include "VFS/VFS.h"
 #include <map>
 #include <stdint.h>
 #include <string>
@@ -109,6 +110,7 @@ class FileDiff : public Doc
         struct PaneInfo
         {
             std::string Path;           // "" for a blank pane
+            t_VFSHold Hold;             // If the path is virtual
             std::string Label;          // Custom label ("" for none)
             struct TextFileInfo Info;
             bool Loaded;
@@ -162,6 +164,7 @@ class FileDiff : public Doc
         void RecomputeLabels(void);
         bool SavePane(int Pane,bool SaveAs);
         bool AskSaveModified(void);
+        bool AskLoseChanges(void);
         void RevertAll(void);
         std::string PaneDisplayName(int Pane);
 

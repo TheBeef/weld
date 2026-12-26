@@ -82,7 +82,8 @@ bool UIAskString(const char *Title,const char *Label,std::string &Value);
 bool UIAskInt(const char *Title,const char *Label,int Min,int Max,
         int &Value);
 
-bool UIOpenFileReq(const char *Title,std::string &Path);
+bool UIOpenFileReq(const char *Title,std::string &Path,
+        const char *Filters=NULL);
 bool UISaveFileReq(const char *Title,std::string &Path,
         const char *Filters=NULL);
 bool UIOpenDirReq(const char *Title,std::string &Path);

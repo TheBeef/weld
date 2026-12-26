@@ -34,6 +34,7 @@
 #include "OS/OSProcess.h"
 #include "Settings/Settings.h"
 #include "UI/UISystem.h"
+#include "VFS/VFS.h"
 #include <algorithm>
 #include <math.h>
 #include <sstream>
@@ -586,6 +587,7 @@ bool FileDiff::LoadPane(int Pane)
     WasLoading=Loading;
     Loading=true;
     Panes[Pane].Loaded=false;
+    Panes[Pane].Hold=VFS_Hold(Panes[Pane].Path);
     ReadOnly=false;
     if(Panes[Pane].Path.empty())
     {
@@ -597,7 +599,7 @@ bool FileDiff::LoadPane(int Pane)
         UIFDV_SetText(View,Pane,"");
         Msg.MsgID=MSG_LOAD_ERROR;
         Msg.Level=e_UIMsgLevel_Error;
-        Msg.Primary="Could not read file "+OS_ToNativePath(
+        Msg.Primary="Could not read file "+VFS_DisplayPath(
                 Panes[Pane].Path);
         Msg.Secondary=Error;
         Msg.Buttons.push_back("Hide");
@@ -617,8 +619,12 @@ bool FileDiff::LoadPane(int Pane)
             Msg.Buttons.push_back("Hide");
             UIFDV_ShowMessage(View,Msg);
         }
-        if(OS_Stat(Panes[Pane].Path,Info) && !(Info.Mode&0200))
+        /* A virtual file can always be changed (it's only in memory) */
+        if(!VFS_IsVirtual(Panes[Pane].Path) &&
+                OS_Stat(Panes[Pane].Path,Info) && !(Info.Mode&0200))
+        {
             ReadOnly=true;
+        }
         if(std::find(TempFiles.begin(),TempFiles.end(),Panes[Pane].Path)!=
                 TempFiles.end())
         {
@@ -707,6 +713,7 @@ bool FileDiff::OpenInPane(int Pane,const std::string &Path)
 void FileDiff::PathEntered(int Pane,const std::string &Path)
 {
     std::string FullPath;
+    std::string VirtualPath;
     OSStatInfo Info;
 
     /* A custom label isn't a path, so there is nothing to open if the user
@@ -718,7 +725,11 @@ void FileDiff::PathEntered(int Pane,const std::string &Path)
     }
 
     FullPath=OS_FromNativePath(Path);
-    if(!Panes[Pane].Path.empty() && !OS_IsAbsPath(FullPath))
+    if(VFS_FromDisplayPath(Path,Panes[Pane].Path,VirtualPath))
+    {
+        FullPath=VirtualPath;
+    }
+    else if(!Panes[Pane].Path.empty() && !OS_IsAbsPath(FullPath))
     {
         /* Don't do this with a full path, the MinGW std::filesystem doesn't
            know "//server/share" is one and would add our drive to it */
@@ -727,17 +738,17 @@ void FileDiff::PathEntered(int Pane,const std::string &Path)
     }
     FullPath=VC_NormPath(FullPath);
 
-    if(!OS_Stat(FullPath,Info))
+    if(!VFS_Stat(FullPath,Info))
     {
         UIMsgBox(e_UIMsgBox_Error,"Open File",
-                ("Could not find the file "+OS_ToNativePath(FullPath)).
+                ("Could not find the file "+VFS_DisplayPath(FullPath)).
                 c_str());
         return;
     }
     if(Info.IsDir)
     {
         UIMsgBox(e_UIMsgBox_Error,"Open File",
-                (OS_ToNativePath(FullPath)+" is a folder, not a file.").
+                (VFS_DisplayPath(FullPath)+" is a folder, not a file.").
                 c_str());
         return;
     }
@@ -770,7 +781,7 @@ std::string FileDiff::PaneDisplayName(int Pane)
         return Panes[Pane].Label;
     if(Panes[Pane].Path.empty())
         return "<unnamed>";
-    return DirCmp_BaseName(Panes[Pane].Path);
+    return VFS_DisplayName(Panes[Pane].Path);
 }
 
 /*******************************************************************************
@@ -803,8 +814,8 @@ void FileDiff::RecomputeLabels(void)
         if(!Panes[p].Label.empty())
             Label=Panes[p].Label;
         else
-            Label=OS_ToNativePath(Panes[p].Path);
-        Tip=OS_ToNativePath(Panes[p].Path);
+            Label=VFS_DisplayPath(Panes[p].Path);
+        Tip=VFS_DisplayPath(Panes[p].Path);
         if(p==1 && !MergeOutput.empty())
             Tip+="\nSaves to: "+OS_ToNativePath(MergeOutput);
         UIFDV_SetPaneLabel(View,p,Label.c_str(),Tip.c_str());
@@ -862,7 +873,7 @@ std::string FileDiff::GetToolTip(void)
         if(p>0)
             Ret+="\n";
         Ret+=Panes[p].Path.empty()?PaneDisplayName(p):
-                OS_ToNativePath(Panes[p].Path);
+                VFS_DisplayPath(Panes[p].Path);
     }
     return Ret;
 }
@@ -2512,7 +2523,8 @@ void FileDiff::ClearSyncPoints(void)
  *    SaveAs [I] -- Ask for a new file name
  *
  * FUNCTION:
- *    Saves a pane to its file.
+ *    Saves a pane to its file.  A file from a patch is only saved to memory
+ *    (unless it's given a new name).
  *
  * RETURNS:
  *    true -- The pane was saved
@@ -2535,6 +2547,7 @@ bool FileDiff::SavePane(int Pane,bool SaveAs)
     Path=UsingMergeOutput?MergeOutput:Panes[Pane].Path;
     if(SaveAs || Path.empty())
     {
+        Path=VFS_BasePath(Path);
         if(!UISaveFileReq("Save File",Path))
             return false;
     }
@@ -2550,6 +2563,7 @@ bool FileDiff::SavePane(int Pane,bool SaveAs)
     if(!UsingMergeOutput)
     {
         Panes[Pane].Path=VC_NormPath(Path);
+        Panes[Pane].Hold=VFS_Hold(Panes[Pane].Path);
         RememberDiskState(Pane);
     }
     UIFDV_ClearMessage(View,MSG_FILE_CHANGED+Pane);
@@ -2638,7 +2652,9 @@ bool FileDiff::AskSaveModified(void)
  *    NONE
  *
  * FUNCTION:
- *    Asks to save any changes before closing.
+ *    Asks to save any changes before closing.  If the file is from a patch
+ *    then it is only saved to memory, so if nothing else is going to ask the
+ *    user about that we do.
  *
  * RETURNS:
  *    true -- OK to close
@@ -2649,7 +2665,51 @@ bool FileDiff::AskSaveModified(void)
  ******************************************************************************/
 bool FileDiff::RequestClose(void)
 {
-    return AskSaveModified();
+    return AskSaveModified() && AskLoseChanges();
+}
+
+/*******************************************************************************
+ * NAME:
+ *    FileDiff::AskLoseChanges
+ *
+ * SYNOPSIS:
+ *    bool FileDiff::AskLoseChanges(void);
+ *
+ * PARAMETERS:
+ *    NONE
+ *
+ * FUNCTION:
+ *    If a file is from a patch, has changes that are only in memory, and the
+ *    folder comparison for the patch has been closed, asks if it's ok to lose
+ *    the changes.
+ *
+ * RETURNS:
+ *    true -- It's OK to continue
+ *    false -- The user wants to keep the changes
+ *
+ * SEE ALSO:
+ *    DirDiff::AskLoseChanges()
+ ******************************************************************************/
+bool FileDiff::AskLoseChanges(void)
+{
+    int p;
+
+    for(p=0;p<NumPanes;p++)
+    {
+        if(Panes[p].Hold==NULL || VFS_GetOwner(Panes[p].Hold)!=NULL ||
+                VFS_GetUnsaved(Panes[p].Path).empty())
+        {
+            continue;
+        }
+        if(!UIAskYesNo("Lose changes?",("The changes you saved to "+
+                PaneDisplayName(p)+" are only in memory.  To keep them use "
+                "Save As or copy them to the other file.\n\nClose anyway "
+                "and lose the changes?").c_str()))
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 /*******************************************************************************
@@ -2785,8 +2845,10 @@ void FileDiff::FormatAsPatch(void)
             return std::string();
         if(Reverse)
             std::swap(A,B);
-        NameA=Panes[A].Path.empty()?PaneDisplayName(A):Panes[A].Path;
-        NameB=Panes[B].Path.empty()?PaneDisplayName(B):Panes[B].Path;
+        NameA=Panes[A].Path.empty()?PaneDisplayName(A):
+                VFS_BasePath(Panes[A].Path);
+        NameB=Panes[B].Path.empty()?PaneDisplayName(B):
+                VFS_BasePath(Panes[B].Path);
         return MakeUnifiedDiff(SplitKeepEnds(UIFDV_GetText(View,A)),
                 SplitKeepEnds(UIFDV_GetText(View,B)),NameA,NameB,3);
     });
@@ -2844,7 +2906,8 @@ static std::vector<std::string> SplitKeepEnds(const std::string &Text)
  *
  * FUNCTION:
  *    Opens the focused pane's file in an external editor.  The custom
- *    editor command may use {file} and {line}.
+ *    editor command may use {file} and {line}.  A file from a patch is
+ *    opened as a read only temp copy.
  *
  * RETURNS:
  *    NONE
@@ -2858,28 +2921,36 @@ void FileDiff::OpenExternal(void)
     std::istringstream In(g_Settings.CustomEditorCommand);
     std::string Word;
     std::string Line;
+    std::string Path;
     size_t Pos;
     int Pane;
 
     Pane=FocusedPane(true);
     if(Pane<0 || Panes[Pane].Path.empty())
         return;
+    Path=VFS_OpenablePath(Panes[Pane].Path);
+    if(Path.empty())
+    {
+        UIMsgBox(e_UIMsgBox_Error,"Could not open",("Could not make a copy "
+                "of "+VFS_DisplayPath(Panes[Pane].Path)).c_str());
+        return;
+    }
     if(g_Settings.UseSystemEditor || g_Settings.CustomEditorCommand.empty())
     {
-        UIOpenExternal(Panes[Pane].Path);
+        UIOpenExternal(Path);
         return;
     }
     Line=std::to_string(UIFDV_GetCursorLine(View,Pane)+1);
     while(In>>Word)
     {
         while((Pos=Word.find("{file}"))!=std::string::npos)
-            Word.replace(Pos,6,Panes[Pane].Path);
+            Word.replace(Pos,6,Path);
         while((Pos=Word.find("{line}"))!=std::string::npos)
             Word.replace(Pos,6,Line);
         Args.push_back(Word);
     }
     if(g_Settings.CustomEditorCommand.find("{file}")==std::string::npos)
-        Args.push_back(Panes[Pane].Path);
+        Args.push_back(Path);
     if(!OS_StartDetached(Args))
     {
         UIMsgBox(e_UIMsgBox_Error,"Could not open editor",
@@ -3182,6 +3253,7 @@ void FileDiff::DoReplaceAll(const struct UIFDVFindOptions &Opts)
  ******************************************************************************/
 void FileDiff::HandleCmd(e_CmdType Cmd)
 {
+    std::string Folder;
     int Pane;
     int p;
 
@@ -3332,11 +3404,20 @@ void FileDiff::HandleCmd(e_CmdType Cmd)
         break;
         case e_Cmd_CopyFullPath:
             if(Pane>=0)
-                UICopyToClipboard(OS_ToNativePath(Panes[Pane].Path));
+            {
+                UICopyToClipboard(OS_ToNativePath(VFS_BasePath(
+                        Panes[Pane].Path)));
+            }
         break;
         case e_Cmd_OpenFolder:
             if(Pane>=0 && !Panes[Pane].Path.empty())
-                UIOpenExternal(DirCmp_DirName(Panes[Pane].Path));
+            {
+                Folder=VFS_OpenablePath(DirCmp_DirName(Panes[Pane].Path));
+                if(!Folder.empty())
+                    UIOpenExternal(Folder);
+                else
+                    UIBeep();       // The folder is only in memory
+            }
         break;
         default:
         break;
@@ -3556,7 +3637,7 @@ void FileDiff::CheckPaneOnDisk(int Pane,bool Settled)
         UIFDV_ClearMessage(View,MSG_FILE_CHANGED+Pane);
         Msg.MsgID=MSG_FILE_DELETED+Pane;
         Msg.Level=e_UIMsgLevel_Warning;
-        Msg.Primary="File "+OS_ToNativePath(Panes[Pane].Path)+
+        Msg.Primary="File "+VFS_DisplayPath(Panes[Pane].Path)+
                 " has been deleted";
         Msg.Secondary="The text is still shown.  Save to write it again.";
         Msg.Buttons.push_back("Hide");
@@ -3573,8 +3654,9 @@ void FileDiff::CheckPaneOnDisk(int Pane,bool Settled)
 
     Msg.MsgID=MSG_FILE_CHANGED+Pane;
     Msg.Level=e_UIMsgLevel_Warning;
-    Msg.Primary="File "+OS_ToNativePath(Panes[Pane].Path)+
-            " has changed on disk";
+    Msg.Primary="File "+VFS_DisplayPath(Panes[Pane].Path)+
+            (VFS_IsVirtual(Panes[Pane].Path)?" has changed":
+            " has changed on disk");
     Msg.Secondary="Do you want to reload the file?  Your unsaved changes "
             "to it will be lost.";
     Msg.Buttons.push_back("Reload");
@@ -3674,9 +3756,11 @@ static void GetDiskState(const std::string &Path,
 {
     OSStatInfo Info;
 
-    State.Exists=OS_Stat(Path,Info);
+    State.Exists=VFS_Stat(Path,Info);
     State.Size=State.Exists?Info.Size:0;
     State.MTimeNS=State.Exists?Info.MTimeNS:0;
+    if(State.Exists && VFS_IsVirtual(Path))
+        State.MTimeNS=VFS_ContentTime(Path);
     State.Inode=State.Exists?Info.Inode:0;
 }
 
@@ -3800,7 +3884,7 @@ bool FileDiff::HandleEvent(const struct UIFDVEvent *Event)
             }
             else
             {
-                Path=Panes[Pane].Path;
+                Path=VFS_BasePath(Panes[Pane].Path);
                 if(!UIOpenFileReq("Open File",Path))
                     break;
             }

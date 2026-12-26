@@ -38,6 +38,10 @@
 /* Message bar IDs */
 #define MSG_IDENTICAL               1
 #define MSG_WARNINGS                2
+#define MSG_PATCH                   3
+
+/* The most problems to show in a message */
+#define MAX_PROBLEMS                20
 
 /*** MACROS                   ***/
 
@@ -138,6 +142,11 @@ DirDiff::DirDiff(MainWindow *Owner,int Panes) : Doc(Owner)
 
 DirDiff::~DirDiff()
 {
+    int p;
+
+    for(p=0;p<DIRCMP_MAX_PANES;p++)
+        if(Holds[p]!=NULL && VFS_GetOwner(Holds[p])==this)
+            VFS_SetOwner(Holds[p],NULL);
     StopScan();
     if(ScanTimer!=NULL)
         UIFreeTimer(ScanTimer);
@@ -288,7 +297,7 @@ std::string DirDiff::GetLabel(void)
     {
         if(p>0)
             Ret+=" \xE2\x80\x94 ";
-        Ret+=DirCmp_BaseName(Folders[p]);
+        Ret+=VFS_DisplayName(Folders[p]);
     }
     return Ret;
 }
@@ -302,9 +311,59 @@ std::string DirDiff::GetToolTip(void)
     {
         if(p>0)
             Ret+="\n";
-        Ret+=OS_ToNativePath(Folders[p]);
+        Ret+=VFS_DisplayPath(Folders[p]);
     }
     return Ret;
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::SetPatch
+ *
+ * SYNOPSIS:
+ *    void DirDiff::SetPatch(const t_VFSHold &Folder,
+ *          const std::vector<std::string> &Problems);
+ *
+ * PARAMETERS:
+ *    Folder [I] -- The virtual folder with the patch applied to it
+ *    Problems [I] -- What could not be applied (empty if it all was)
+ *
+ * FUNCTION:
+ *    Says that this comparison is for a patch.  The user will be asked before
+ *    this comparison is closed if they made changes to the virtual folder that
+ *    are only in memory.  Any problems with the patch are shown.
+ *
+ *    Call this before SetFolders().
+ *
+ * RETURNS:
+ *    NONE
+ *
+ * SEE ALSO:
+ *    DirDiff::SetFolders(), MainWindow::OpenPatchDiff()
+ ******************************************************************************/
+void DirDiff::SetPatch(const t_VFSHold &Folder,
+        const std::vector<std::string> &Problems)
+{
+    struct UIMessage Msg;
+    unsigned int r;
+
+    Holds[0]=Folder;
+    VFS_SetOwner(Folder,this);
+    if(Problems.empty())
+        return;
+
+    Msg.MsgID=MSG_PATCH;
+    Msg.Level=e_UIMsgLevel_Warning;
+    Msg.Primary="There were problems applying the patch";
+    for(r=0;r<Problems.size() && r<MAX_PROBLEMS;r++)
+        Msg.Secondary+=(r>0?"\n":"")+Problems[r];
+    if(r<Problems.size())
+    {
+        Msg.Secondary+="\n(and "+std::to_string(Problems.size()-r)+
+                " more)";
+    }
+    Msg.Buttons.push_back("Hide");
+    UIDDV_ShowMessage(View,Msg);
 }
 
 /*******************************************************************************
@@ -328,6 +387,8 @@ std::string DirDiff::GetToolTip(void)
  ******************************************************************************/
 void DirDiff::SetFolders(const std::vector<std::string> &Paths)
 {
+    t_VFSHold NewHolds[DIRCMP_MAX_PANES];
+    bool AnyVirtual;
     int p;
 
     NumPanes=std::min((int)Paths.size(),DIRCMP_MAX_PANES);
@@ -335,8 +396,29 @@ void DirDiff::SetFolders(const std::vector<std::string> &Paths)
     for(p=0;p<NumPanes;p++)
     {
         Folders[p]=VC_NormPath(Paths[p]);
-        UIDDV_SetPaneLabel(View,p,OS_ToNativePath(Folders[p]).c_str());
+        NewHolds[p]=VFS_Hold(Folders[p]);
+        UIDDV_SetPaneLabel(View,p,VFS_DisplayPath(Folders[p]).c_str());
     }
+
+    /* If we were the owner of a virtual folder that isn't shown any more then
+       it doesn't have one now */
+    AnyVirtual=false;
+    for(p=0;p<DIRCMP_MAX_PANES;p++)
+    {
+        if(NewHolds[p]!=NULL)
+            AnyVirtual=true;
+        if(Holds[p]!=NULL && VFS_GetOwner(Holds[p])==this &&
+                std::find(NewHolds,NewHolds+DIRCMP_MAX_PANES,Holds[p])==
+                NewHolds+DIRCMP_MAX_PANES)
+        {
+            VFS_SetOwner(Holds[p],NULL);
+        }
+    }
+    for(p=0;p<DIRCMP_MAX_PANES;p++)
+        Holds[p]=NewHolds[p];
+    if(!AnyVirtual)
+        UIDDV_ClearMessage(View,MSG_PATCH);
+
     LabelChanged();
     MakeOptions();      // What pane is the right one may have changed
     Refresh();
@@ -699,7 +781,8 @@ void DirDiff::GetCell(DirNode *Node,int Pane,struct UIDDVCell &Cell)
         default:
             Cell.Kind=e_UIDDVRowKind_Entry;
             /* The root's name is its path, and links show their target */
-            Cell.Text=OS_ToNativePath(Cell.Text);
+            Cell.Text=(Node==Root)?VFS_DisplayPath(Cell.Text):
+                    OS_ToNativePath(Cell.Text);
         break;
     }
 }
@@ -921,10 +1004,12 @@ void DirDiff::RescanNode(DirNode *Node)
 void DirDiff::CopySelected(int Direction)
 {
     std::vector<DirNode *> Sel;
-    std::error_code EC;
     OSStatInfo Info;
+    std::string Question;
+    std::string Error;
     std::string Src;
     std::string Dst;
+    bool Ok;
     int SrcPane;
     int DstPane;
     int r;
@@ -947,47 +1032,39 @@ void DirDiff::CopySelected(int Direction)
             continue;
         Src=Sel[r]->Paths[SrcPane];
         Dst=Sel[r]->Paths[DstPane];
-        EC.clear();
-        if(OS_Stat(Src,Info) && Info.IsReg)
+        Ok=true;
+        if(VFS_Stat(Src,Info) && Info.IsReg)
         {
-            std::filesystem::create_directories(
-                    OS_Path(DirCmp_DirName(Dst)),EC);
-            EC.clear();
-            std::filesystem::copy_file(OS_Path(Src),OS_Path(Dst),
-                    std::filesystem::copy_options::overwrite_existing,EC);
-            if(!EC)
-            {
-                std::filesystem::last_write_time(OS_Path(Dst),
-                        std::filesystem::last_write_time(OS_Path(Src),EC),
-                        EC);
-                std::filesystem::permissions(OS_Path(Dst),
-                        std::filesystem::status(OS_Path(Src),EC).
-                        permissions(),EC);
-            }
+            Ok=VFS_CopyFile(Src,Dst,Error);
         }
-        else if(OS_Stat(Src,Info) && Info.IsDir)
+        else if(VFS_Stat(Src,Info) && Info.IsDir)
         {
-            if(OS_Stat(Dst,Info))
+            if(VFS_Stat(Dst,Info))
             {
-                if(!UIAskYesNo("Replace folder?",("Another folder with the "
-                        "same name already exists:\n"+OS_ToNativePath(Dst)+
-                        "\n\nIf you replace the existing folder, all files "
-                        "in it will be lost.").c_str()))
+                Question="Another folder with the same name already exists:\n"+
+                        VFS_DisplayPath(Dst)+"\n\n";
+                if(VFS_IsVirtual(Src) || VFS_IsVirtual(Dst))
                 {
-                    continue;
+                    Question+="Do you want to make it the same as the folder "
+                            "you are copying?  Files that are different will "
+                            "be replaced, and files that are not in the "
+                            "folder you are copying will be deleted.";
                 }
-                std::filesystem::remove_all(OS_Path(Dst),EC);
-                EC.clear();
+                else
+                {
+                    Question+="If you replace the existing folder, all files "
+                            "in it will be lost.";
+                }
+                if(!UIAskYesNo("Replace folder?",Question.c_str()))
+                    continue;
             }
-            std::filesystem::copy(OS_Path(Src),OS_Path(Dst),
-                    std::filesystem::copy_options::recursive|
-                    std::filesystem::copy_options::overwrite_existing,EC);
+            Ok=VFS_CopyDir(Src,Dst,Error);
         }
-        if(EC)
+        if(!Ok)
         {
             UIMsgBox(e_UIMsgBox_Error,"Error copying file",("Couldn't copy "+
-                    OS_ToNativePath(Src)+"\nto "+OS_ToNativePath(Dst)+
-                    ".\n\n"+EC.message()).c_str());
+                    VFS_DisplayPath(Src)+"\nto "+VFS_DisplayPath(Dst)+
+                    ".\n\n"+Error).c_str());
         }
         RescanNode(Sel[r]);
     }
@@ -1024,9 +1101,11 @@ void DirDiff::RenameSelected(void)
     std::string Name;
     std::string Src;
     std::string Dst;
+    std::string Error;
     DirNode *Parent;
     DirNode *Node;
     bool CaseOnly;
+    bool SameFile;
     int Pane;
 
     Pane=UIDDV_GetFocusedPane(View);
@@ -1041,7 +1120,7 @@ void DirDiff::RenameSelected(void)
     Src=Sel[0]->Paths[Pane];
     OldName=DirCmp_BaseName(Src);
     Name=OldName;
-    if(!UIAskString("Rename",("New name for:\n"+OS_ToNativePath(Src)).
+    if(!UIAskString("Rename",("New name for:\n"+VFS_DisplayPath(Src)).
             c_str(),Name) || Name.empty() || Name==OldName)
     {
         return;
@@ -1059,21 +1138,23 @@ void DirDiff::RenameSelected(void)
        is found, but it's the file we are renaming */
     Dst=DirCmp_JoinPath(DirCmp_DirName(Src),Name);
     CaseOnly=UITextContains(Name,OldName) && UITextContains(OldName,Name);
-    if(OS_LStat(Dst,Info) && !(CaseOnly &&
-            std::filesystem::equivalent(OS_Path(Src),OS_Path(Dst),EC)))
+    SameFile=false;
+    if(CaseOnly && VFS_IsVirtual(Dst))
+        SameFile=!VFS_NameExists(Dst);
+    else if(CaseOnly)
+        SameFile=std::filesystem::equivalent(OS_Path(Src),OS_Path(Dst),EC);
+    if(VFS_LStat(Dst,Info) && !SameFile)
     {
         UIMsgBox(e_UIMsgBox_Error,"Error renaming",("There is already a file "
-                "or folder named:\n"+OS_ToNativePath(Dst)).c_str());
+                "or folder named:\n"+VFS_DisplayPath(Dst)).c_str());
         return;
     }
 
-    EC.clear();
-    std::filesystem::rename(OS_Path(Src),OS_Path(Dst),EC);
-    if(EC)
+    if(!VFS_Rename(Src,Dst,Error))
     {
         UIMsgBox(e_UIMsgBox_Error,"Error renaming",("Couldn't rename "+
-                OS_ToNativePath(Src)+"\nto "+OS_ToNativePath(Dst)+".\n\n"+
-                EC.message()).c_str());
+                VFS_DisplayPath(Src)+"\nto "+VFS_DisplayPath(Dst)+".\n\n"+
+                Error).c_str());
         return;
     }
 
@@ -1248,7 +1329,8 @@ void DirDiff::DeleteSelected(void)
 {
     std::vector<DirNode *> Sel;
     std::vector<DirNode *> ToDo;
-    std::error_code EC;
+    std::string Question;
+    std::string Error;
     std::string List;
     unsigned int r;
     int Pane;
@@ -1268,26 +1350,27 @@ void DirDiff::DeleteSelected(void)
         {
             ToDo.push_back(Sel[r]);
             if(ToDo.size()<=10)
-                List+="\n    "+OS_ToNativePath(Sel[r]->Paths[Pane]);
+                List+="\n    "+VFS_DisplayPath(Sel[r]->Paths[Pane]);
         }
     }
     if(ToDo.empty())
         return;
     if(ToDo.size()>10)
         List+="\n    ...";
-    if(!UIAskYesNo("Delete?",("Permanently delete these items?"+List).
-            c_str()))
+    Question="Permanently delete these items?";
+    if(VFS_IsVirtual(ToDo[0]->Paths[Pane]))
     {
-        return;
+        Question="Remove these items from the patched copy?  This is only in "
+                "memory, nothing on the disk is deleted.";
     }
+    if(!UIAskYesNo("Delete?",(Question+List).c_str()))
+        return;
     for(r=0;r<ToDo.size();r++)
     {
-        EC.clear();
-        std::filesystem::remove_all(OS_Path(ToDo[r]->Paths[Pane]),EC);
-        if(EC)
+        if(!VFS_RemoveAll(ToDo[r]->Paths[Pane],Error))
         {
-            UIMsgBox(e_UIMsgBox_Error,"Error deleting",(OS_ToNativePath(
-                    ToDo[r]->Paths[Pane])+"\n\n"+EC.message()).c_str());
+            UIMsgBox(e_UIMsgBox_Error,"Error deleting",(VFS_DisplayPath(
+                    ToDo[r]->Paths[Pane])+"\n\n"+Error).c_str());
         }
     }
     for(r=0;r<ToDo.size();r++)
@@ -1402,7 +1485,7 @@ void DirDiff::CompareMarked(void)
  *
  * FUNCTION:
  *    Opens the selected entries in the focused pane with the system's
- *    default program.
+ *    default program.  Virtual files are opened as a read only temp copy.
  *
  * RETURNS:
  *    NONE
@@ -1413,6 +1496,7 @@ void DirDiff::CompareMarked(void)
 void DirDiff::OpenExternal(void)
 {
     std::vector<DirNode *> Sel;
+    std::string Path;
     unsigned int r;
     int Pane;
 
@@ -1421,8 +1505,18 @@ void DirDiff::OpenExternal(void)
         Pane=0;
     Sel=SelectedNodes();
     for(r=0;r<Sel.size();r++)
-        if(Sel[r]->Exists[Pane])
-            UIOpenExternal(Sel[r]->Paths[Pane]);
+    {
+        if(!Sel[r]->Exists[Pane])
+            continue;
+        Path=VFS_OpenablePath(Sel[r]->Paths[Pane]);
+        if(Path.empty())
+        {
+            UIMsgBox(e_UIMsgBox_Error,"Could not open",(VFS_DisplayPath(
+                    Sel[r]->Paths[Pane])+" is only in memory.").c_str());
+            continue;
+        }
+        UIOpenExternal(Path);
+    }
 }
 
 /*******************************************************************************
@@ -1652,7 +1746,9 @@ void DirDiff::FindName(void)
  *    Pane [I] -- The pane to change
  *
  * FUNCTION:
- *    Asks the user for a new folder for a pane and compares it.
+ *    Asks the user for a new folder for a pane and compares it.  If this
+ *    replaces the folder from a patch the user is asked before any changes
+ *    are lost.
  *
  * RETURNS:
  *    NONE
@@ -1668,12 +1764,62 @@ void DirDiff::BrowseForFolder(int Pane)
 
     if(Pane<0 || Pane>=NumPanes)
         return;
-    Path=Folders[Pane];
-    if(!UIOpenDirReq("Select Folder",Path))
+    Path=VFS_BasePath(Folders[Pane]);
+    if(!UIOpenDirReq("Select Folder",Path) || !AskLoseChanges(Pane))
         return;
     for(p=0;p<NumPanes;p++)
         Paths.push_back(p==Pane?Path:Folders[p]);
     SetFolders(Paths);
+}
+
+/*******************************************************************************
+ * NAME:
+ *    DirDiff::AskLoseChanges
+ *
+ * SYNOPSIS:
+ *    bool DirDiff::AskLoseChanges(int Pane);
+ *
+ * PARAMETERS:
+ *    Pane [I] -- The pane that is about to go away
+ *
+ * FUNCTION:
+ *    If the pane is a virtual folder that has changes made by the user that
+ *    are only in memory, asks if it's ok to lose them.  If another tab is the
+ *    owner of the virtual folder then it does the asking.
+ *
+ * RETURNS:
+ *    true -- It's OK to continue
+ *    false -- The user wants to keep the changes
+ *
+ * SEE ALSO:
+ *    DirDiff::SetPatch(), DirDiff::RequestClose()
+ ******************************************************************************/
+bool DirDiff::AskLoseChanges(int Pane)
+{
+    std::vector<std::string> Unsaved;
+    std::string List;
+    std::string Path;
+    unsigned int r;
+
+    if(Holds[Pane]==NULL)
+        return true;
+    Path=Folders[Pane];
+    if(VFS_GetOwner(Holds[Pane])==this)
+        Path=VFS_GetRoot(Holds[Pane]);      // Look at all of it
+    else if(VFS_GetOwner(Holds[Pane])!=NULL)
+        return true;
+
+    Unsaved=VFS_GetUnsaved(Path);
+    if(Unsaved.empty())
+        return true;
+    for(r=0;r<Unsaved.size() && r<10;r++)
+        List+="\n    "+Unsaved[r];
+    if(r<Unsaved.size())
+        List+="\n    ...";
+    return UIAskYesNo("Lose changes?",("The changes you made to the patched "
+            "copy of these files are only in memory.  To keep them copy the "
+            "files to the left before closing."+List+"\n\nClose anyway and "
+            "lose the changes?").c_str());
 }
 
 /*******************************************************************************
@@ -1759,7 +1905,10 @@ void DirDiff::HandleCmd(e_CmdType Cmd)
             Pane=UIDDV_GetFocusedPane(View);
             Sel=SelectedNodes();
             if(Pane>=0 && !Sel.empty())
-                UICopyToClipboard(OS_ToNativePath(Sel[0]->Paths[Pane]));
+            {
+                UICopyToClipboard(OS_ToNativePath(VFS_BasePath(
+                        Sel[0]->Paths[Pane])));
+            }
         break;
         case e_Cmd_SwapPanes:
             if(NumPanes==2)
@@ -1897,16 +2046,23 @@ void DirDiff::UpdateCmdStates(void)
  *    NONE
  *
  * FUNCTION:
- *    Folder comparisons can always be closed.  Any scan is stopped.
+ *    Asks before losing changes to the files from a patch (other folder
+ *    comparisons can always be closed).  Any scan is stopped.
  *
  * RETURNS:
- *    true
+ *    true -- OK to close
+ *    false -- Don't close
  *
  * SEE ALSO:
- *
+ *    DirDiff::AskLoseChanges()
  ******************************************************************************/
 bool DirDiff::RequestClose(void)
 {
+    int p;
+
+    for(p=0;p<NumPanes;p++)
+        if(!AskLoseChanges(p))
+            return false;
     StopScan();
     return true;
 }

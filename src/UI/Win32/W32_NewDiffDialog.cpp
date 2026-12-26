@@ -45,6 +45,8 @@ static const int m_ButtonIDs[e_UINDD_ButtonMAX]=
     IDC_NEWDIFF_FOLDER_BROWSE1,
     IDC_NEWDIFF_FOLDER_BROWSE2,
     IDC_NEWDIFF_VC_BROWSE,
+    IDC_NEWDIFF_PATCH_FOLDER_BROWSE,
+    IDC_NEWDIFF_PATCH_FILE_BROWSE,
 };
 static const int m_CheckboxIDs[e_UINDD_CheckboxMAX]=
 {
@@ -60,6 +62,8 @@ static const int m_TextInputIDs[e_UINDD_TextInputMAX]=
     IDC_NEWDIFF_FOLDER1,
     IDC_NEWDIFF_FOLDER2,
     IDC_NEWDIFF_VC_FOLDER,
+    IDC_NEWDIFF_PATCH_FOLDER,
+    IDC_NEWDIFF_PATCH_FILE,
 };
 static const int m_LabelIDs[e_UINDD_LabelMAX]=
 {
@@ -104,14 +108,16 @@ bool W32NewDiffDialog::Init(void)
             !AddPage(IDC_NEWDIFF_TABS,IDD_NEWDIFF_FOLDER,
             L"Folder comparison") ||
             !AddPage(IDC_NEWDIFF_TABS,IDD_NEWDIFF_VC,
-            L"Version control view"))
+            L"Version control view") ||
+            !AddPage(IDC_NEWDIFF_TABS,IDD_NEWDIFF_PATCH,L"Patch"))
     {
         return false;
     }
     for(r=0;r<e_UINDD_ButtonMAX;r++)
     {
-        SetCtrlIcon(m_ButtonIDs[r],r<=e_UINDD_Button_FileBrowse2?
-                e_W32Icon_FolderPage:e_W32Icon_Folder);
+        SetCtrlIcon(m_ButtonIDs[r],(r<=e_UINDD_Button_FileBrowse2 ||
+                r==e_UINDD_Button_PatchFileBrowse)?e_W32Icon_FolderPage:
+                e_W32Icon_Folder);
     }
     FirstFocus=GetCtrl(IDC_NEWDIFF_FILE0);
     return true;

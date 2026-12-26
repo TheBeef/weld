@@ -71,6 +71,8 @@ QTNewDiffDialog::QTNewDiffDialog(QWidget *Parent) : QDialog(Parent),
     ConnectButton(ui->FolderBrowse1,e_UINDD_Button_FolderBrowse1);
     ConnectButton(ui->FolderBrowse2,e_UINDD_Button_FolderBrowse2);
     ConnectButton(ui->VCBrowse,e_UINDD_Button_VCBrowse);
+    ConnectButton(ui->PatchFolderBrowse,e_UINDD_Button_PatchFolderBrowse);
+    ConnectButton(ui->PatchFileBrowse,e_UINDD_Button_PatchFileBrowse);
     ConnectCheckbox(ui->FileThreeWay,e_UINDD_Checkbox_FileThreeWay);
     ConnectCheckbox(ui->FolderThreeWay,e_UINDD_Checkbox_FolderThreeWay);
 }
@@ -315,6 +317,12 @@ t_UIButtonCtrl *UINDD_GetButton(e_UINDD_ButtonType UIObj)
                     m_NewDiffDialog->ui->FolderBrowse2);
         case e_UINDD_Button_VCBrowse:
             return QTControl<t_UIButtonCtrl>(m_NewDiffDialog->ui->VCBrowse);
+        case e_UINDD_Button_PatchFolderBrowse:
+            return QTControl<t_UIButtonCtrl>(
+                    m_NewDiffDialog->ui->PatchFolderBrowse);
+        case e_UINDD_Button_PatchFileBrowse:
+            return QTControl<t_UIButtonCtrl>(
+                    m_NewDiffDialog->ui->PatchFileBrowse);
         case e_UINDD_ButtonMAX:
         default:
         break;
@@ -357,6 +365,12 @@ t_UITextInputCtrl *UINDD_GetTextInput(e_UINDD_TextInputType UIObj)
             return QTControl<t_UITextInputCtrl>(m_NewDiffDialog->ui->Folder2);
         case e_UINDD_TextInput_VCFolder:
             return QTControl<t_UITextInputCtrl>(m_NewDiffDialog->ui->VCFolder);
+        case e_UINDD_TextInput_PatchFolder:
+            return QTControl<t_UITextInputCtrl>(
+                    m_NewDiffDialog->ui->PatchFolder);
+        case e_UINDD_TextInput_PatchFile:
+            return QTControl<t_UITextInputCtrl>(
+                    m_NewDiffDialog->ui->PatchFile);
         case e_UINDD_TextInputMAX:
         default:
         break;

@@ -22,7 +22,7 @@
 
 /*** HEADER FILES TO INCLUDE  ***/
 #include "App/TextFile.h"
-#include "OS/OSFile.h"
+#include "VFS/VFS.h"
 #include <stdint.h>
 
 /*** DEFINES                  ***/
@@ -107,9 +107,9 @@ bool LoadTextFile(const std::string &Path,std::string &Text,
 
     DefaultTextFileInfo(Info);
     Text.clear();
-    if(!OS_ReadWholeFile(Path,Data))
+    if(!VFS_ReadWholeFile(Path,Data))
     {
-        Error=OS_GetLastErrorString();
+        Error=VFS_GetLastErrorString();
         return false;
     }
 
@@ -261,9 +261,9 @@ bool SaveTextFile(const std::string &Path,const std::string &Text,
         break;
     }
 
-    if(!OS_WriteWholeFile(Path,Data))
+    if(!VFS_WriteWholeFile(Path,Data))
     {
-        Error=OS_GetLastErrorString();
+        Error=VFS_GetLastErrorString();
         return false;
     }
     return true;

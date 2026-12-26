@@ -25,8 +25,8 @@
 /*** HEADER FILES TO INCLUDE  ***/
 #include "DirCompare/DirCompare.h"
 #include "OS/OSFile.h"
+#include "VFS/VFS.h"
 #include <algorithm>
-#include <filesystem>
 #include <map>
 #include <set>
 #include <sstream>
@@ -356,7 +356,7 @@ e_DirCmpResultType DirCmp_FilesSame(const std::vector<std::string> &Files,
 
     for(r=0;r<Files.size();r++)
     {
-        if(!OS_Stat(Files[r],Info))
+        if(!VFS_Stat(Files[r],Info))
             return e_DirCmpResult_FileError;
         Stats.push_back(Info);
         CS.IsDir=Info.IsDir;
@@ -365,6 +365,15 @@ e_DirCmpResultType DirCmp_FilesSame(const std::vector<std::string> &Files,
         CS.MTimeNS=Info.MTimeNS;
         CStats.push_back(CS);
     }
+
+    /* A file the patch didn't change is the same file on the disk, so there
+       is no need to read it */
+    AllSame=true;
+    for(r=1;r<Files.size();r++)
+        if(!VFS_SameDiskFile(Files[r],Files[0]))
+            AllSame=false;
+    if(AllSame)
+        return e_DirCmpResult_Same;
 
     Filters=(Opts.ApplyTextFilters && HaveActiveFilters(TextFilters))?
             &TextFilters:NULL;
@@ -438,7 +447,7 @@ e_DirCmpResultType DirCmp_FilesSame(const std::vector<std::string> &Files,
     for(r=0;r<Files.size();r++)
     {
         std::string Data;
-        if(!OS_ReadWholeFile(Files[r],Data))
+        if(!VFS_ReadWholeFile(Files[r],Data))
             return e_DirCmpResult_FileError;
         if(Data.substr(0,BINARY_CHECK_SIZE).find('\0')!=std::string::npos)
             IsBin=true;
@@ -595,13 +604,13 @@ bool DirCmp_UpdateNodeState(DirNode *Node,int NumPanes,
     AnyDir=false;
     for(j=0;j<NumPanes;j++)
     {
-        Have[j]=OS_Stat(Node->Paths[j],Stats[j]);
+        Have[j]=VFS_Stat(Node->Paths[j],Stats[j]);
         if(!Have[j])
             AllHave=false;
         else
             Present.push_back(Node->Paths[j]);
         Files.push_back(Node->Paths[j]);
-        Node->IsLink[j]=OS_LStat(Node->Paths[j],LStat) && LStat.IsLink;
+        Node->IsLink[j]=VFS_LStat(Node->Paths[j],LStat) && LStat.IsLink;
         if(Have[j] && Stats[j].IsDir)
             AnyDir=true;
     }
@@ -652,7 +661,7 @@ bool DirCmp_UpdateNodeState(DirNode *Node,int NumPanes,
         {
             if(Node->IsLink[j] && !IsRoot)
             {
-                Node->Names[j]+=" \xE2\x9F\xB6 "+OS_ReadLink(Node->Paths[j]);
+                Node->Names[j]+=" \xE2\x9F\xB6 "+VFS_ReadLink(Node->Paths[j]);
             }
             Node->State[j]=State;
             Node->Exists[j]=true;
@@ -802,7 +811,7 @@ bool DirScanner::Step(std::string &StatusMsg)
     }
     Node=Todo.back();
     Todo.pop_back();
-    StatusMsg="Scanning "+OS_ToNativePath(Node->Paths[0]);
+    StatusMsg="Scanning "+VFS_DisplayPath(Node->Paths[0]);
     ScanFolder(Node);
     if(Todo.empty())
         Done=true;
@@ -853,7 +862,7 @@ bool DirScanner::FilterOnState(const std::string *Roots,
     for(p=0;p<NumPanes;p++)
     {
         CurFiles.push_back(DirCmp_JoinPath(Roots[p],Names[p]));
-        if(OS_Stat(CurFiles[p],Info))
+        if(VFS_Stat(CurFiles[p],Info))
         {
             Present.push_back(CurFiles[p]);
             if(!Info.IsDir)
@@ -937,7 +946,8 @@ void DirScanner::ScanFolder(DirNode *Node)
     std::vector<std::vector<std::string> > DirNames;
     std::vector<std::vector<std::string> > FileNames;
     std::vector<DirNode *> NewDirs;
-    std::error_code EC;
+    std::vector<std::string> Names;
+    std::string Error;
     OSStatInfo Info;
     OSStatInfo Target;
     DirNode *Child;
@@ -960,7 +970,7 @@ void DirScanner::ScanFolder(DirNode *Node)
     AllDirs=true;
     for(p=0;p<NumPanes;p++)
     {
-        HaveDir[p]=OS_Stat(Node->Paths[p],Info) && Info.IsDir;
+        HaveDir[p]=VFS_Stat(Node->Paths[p],Info) && Info.IsDir;
         if(HaveDir[p])
             AnyDir=true;
         else
@@ -975,27 +985,24 @@ void DirScanner::ScanFolder(DirNode *Node)
         if(!HaveDir[p])
             continue;
 
-        std::filesystem::directory_iterator It(OS_Path(Node->Paths[p]),EC);
-        if(EC)
+        if(!VFS_ListDir(Node->Paths[p],Names,Error))
         {
             Child=DirCmp_NewNode(Node,e_DirNodeKind_Error);
-            Child->Names[p]=EC.message();
+            Child->Names[p]=Error;
             Child->State[p]=e_FileState_Error;
             Differences=true;
             continue;
         }
-        for(;It!=std::filesystem::directory_iterator();It.increment(EC))
+        for(i=0;i<Names.size();i++)
         {
-            if(EC)
-                break;
-            Name=OS_PathStr(It->path().filename());
+            Name=Names[i];
             if(NameMatchesFilters(Name,NameFilters))
                 continue;
             Full=DirCmp_JoinPath(Node->Paths[p],Name);
-            if(!OS_LStat(Full,Info))
+            if(!VFS_LStat(Full,Info))
             {
                 Child=DirCmp_NewNode(Node,e_DirNodeKind_Error);
-                Child->Names[p]=Name+": "+OS_GetLastErrorString();
+                Child->Names[p]=Name+": "+VFS_GetLastErrorString();
                 Child->State[p]=e_FileState_Error;
                 continue;
             }
@@ -1010,7 +1017,7 @@ void DirScanner::ScanFolder(DirNode *Node)
                     continue;
                 }
                 SymlinksFollowed.push_back(Key);
-                if(OS_Stat(Full,Target))
+                if(VFS_Stat(Full,Target))
                 {
                     if(Target.IsReg)
                         Files.Add(p,Name);

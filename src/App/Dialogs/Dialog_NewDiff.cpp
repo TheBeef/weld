@@ -34,7 +34,8 @@
 /*** FUNCTION PROTOTYPES      ***/
 static void NDD_RethinkGUI(void);
 static std::string NDD_GetPath(e_UINDD_TextInputType Input);
-static void NDD_BrowseForFile(int Pane);
+static void NDD_BrowseForFile(e_UINDD_TextInputType Input,
+        std::string &LastDir,const char *Filters);
 static void NDD_BrowseForFolder(e_UINDD_TextInputType Input,
         std::string &LastDir);
 static void NDD_HandleButton(e_UINDD_ButtonType Bttn);
@@ -50,6 +51,7 @@ static const e_UINDD_PageType m_NDD_Pages[e_NewDiffMAX]=
     e_UINDD_Page_File,
     e_UINDD_Page_Folder,
     e_UINDD_Page_VC,
+    e_UINDD_Page_Patch,
 };
 
 /* The inputs for each pane */
@@ -76,10 +78,10 @@ static const e_UINDD_TextInputType m_NDD_FolderInputs[3]=
  * PARAMETERS:
  *    Win [I] -- The parent window
  *    Req [I/O] -- The request.  The type is used to pick the starting tab.
- *                 Filled in with what the user picked.  The LastFileDirs,
- *                 LastFolderDirs and LastVCDir are where the "..." buttons
- *                 start and are updated with the folders the user picks
- *                 (even if the user cancels).
+ *                 Filled in with what the user picked.  The Last...Dir
+ *                 strings are where the "..." buttons start and are updated
+ *                 with the folders the user picks (even if the user
+ *                 cancels).
  *
  * FUNCTION:
  *    Asks the user what to compare.
@@ -262,13 +264,16 @@ static void NDD_HandleButton(e_UINDD_ButtonType Bttn)
     switch(Bttn)
     {
         case e_UINDD_Button_FileBrowse0:
-            NDD_BrowseForFile(0);
+            NDD_BrowseForFile(m_NDD_FileInputs[0],
+                    m_NDD_Req->LastFileDirs[0],NULL);
         break;
         case e_UINDD_Button_FileBrowse1:
-            NDD_BrowseForFile(1);
+            NDD_BrowseForFile(m_NDD_FileInputs[1],
+                    m_NDD_Req->LastFileDirs[1],NULL);
         break;
         case e_UINDD_Button_FileBrowse2:
-            NDD_BrowseForFile(2);
+            NDD_BrowseForFile(m_NDD_FileInputs[2],
+                    m_NDD_Req->LastFileDirs[2],NULL);
         break;
         case e_UINDD_Button_FolderBrowse0:
             NDD_BrowseForFolder(m_NDD_FolderInputs[0],
@@ -286,6 +291,15 @@ static void NDD_HandleButton(e_UINDD_ButtonType Bttn)
             NDD_BrowseForFolder(e_UINDD_TextInput_VCFolder,
                     m_NDD_Req->LastVCDir);
         break;
+        case e_UINDD_Button_PatchFolderBrowse:
+            NDD_BrowseForFolder(e_UINDD_TextInput_PatchFolder,
+                    m_NDD_Req->LastPatchFolderDir);
+        break;
+        case e_UINDD_Button_PatchFileBrowse:
+            NDD_BrowseForFile(e_UINDD_TextInput_PatchFile,
+                    m_NDD_Req->LastPatchFileDir,
+                    "Patch files|*.patch;*.diff\nAll files|*\n");
+        break;
         case e_UINDD_ButtonMAX:
         default:
         break;
@@ -297,14 +311,16 @@ static void NDD_HandleButton(e_UINDD_ButtonType Bttn)
  *    NDD_BrowseForFile
  *
  * SYNOPSIS:
- *    static void NDD_BrowseForFile(int Pane);
+ *    static void NDD_BrowseForFile(e_UINDD_TextInputType Input,
+ *          std::string &LastDir,const char *Filters);
  *    static void NDD_BrowseForFolder(e_UINDD_TextInputType Input,
  *          std::string &LastDir);
  *
  * PARAMETERS:
- *    Pane [I] -- The file input to fill in (0-2)
- *    Input [I] -- The folder input to fill in
+ *    Input [I] -- The input to fill in
  *    LastDir [I/O] -- The last folder picked for this input
+ *    Filters [I] -- The types of files to show (see UIOpenFileReq()).  NULL
+ *                   for all files.
  *
  * FUNCTION:
  *    Asks the user for a file / folder and puts it in an input.  The
@@ -317,18 +333,18 @@ static void NDD_HandleButton(e_UINDD_ButtonType Bttn)
  * SEE ALSO:
  *
  ******************************************************************************/
-static void NDD_BrowseForFile(int Pane)
+static void NDD_BrowseForFile(e_UINDD_TextInputType Input,
+        std::string &LastDir,const char *Filters)
 {
     std::string Path;
 
-    Path=NDD_GetPath(m_NDD_FileInputs[Pane]);
+    Path=NDD_GetPath(Input);
     if(Path.empty())
-        Path=m_NDD_Req->LastFileDirs[Pane];
-    if(!UIOpenFileReq("Select File",Path))
+        Path=LastDir;
+    if(!UIOpenFileReq("Select File",Path,Filters))
         return;
-    UISetTextCtrlText(UINDD_GetTextInput(m_NDD_FileInputs[Pane]),
-            OS_ToNativePath(Path));
-    m_NDD_Req->LastFileDirs[Pane]=OS_DirName(OS_NormPath(Path));
+    UISetTextCtrlText(UINDD_GetTextInput(Input),OS_ToNativePath(Path));
+    LastDir=OS_DirName(OS_NormPath(Path));
 }
 
 static void NDD_BrowseForFolder(e_UINDD_TextInputType Input,
@@ -369,6 +385,7 @@ static void NDD_BrowseForFolder(e_UINDD_TextInputType Input,
 static bool NDD_HandleOk(void)
 {
     struct NewDiffRequest &Req=*m_NDD_Req;
+    OSStatInfo Info;
     int Count;
     int p;
 
@@ -420,6 +437,34 @@ static bool NDD_HandleOk(void)
                 return false;
             }
             Req.LastVCDir=Req.Paths[0];
+        break;
+        case e_UINDD_Page_Patch:
+            Req.Type=e_NewDiff_Patch;
+            Req.ThreeWay=false;
+            Req.Paths[0]=NDD_GetPath(e_UINDD_TextInput_PatchFolder);
+            Req.Paths[1]=NDD_GetPath(e_UINDD_TextInput_PatchFile);
+            if(Req.Paths[0].empty() || Req.Paths[1].empty())
+            {
+                UIMsgBox(e_UIMsgBox_Warning,"New Comparison",
+                        "Please pick a folder and a patch file.");
+                return false;
+            }
+            if(!OS_Stat(Req.Paths[0],Info) || !Info.IsDir)
+            {
+                UIMsgBox(e_UIMsgBox_Warning,"New Comparison",
+                        ("Could not find the folder "+
+                        OS_ToNativePath(Req.Paths[0])).c_str());
+                return false;
+            }
+            if(!OS_Stat(Req.Paths[1],Info) || Info.IsDir)
+            {
+                UIMsgBox(e_UIMsgBox_Warning,"New Comparison",
+                        ("Could not find the patch file "+
+                        OS_ToNativePath(Req.Paths[1])).c_str());
+                return false;
+            }
+            Req.LastPatchFolderDir=Req.Paths[0];
+            Req.LastPatchFileDir=OS_DirName(OS_NormPath(Req.Paths[1]));
         break;
         case e_UINDD_PageMAX:
         default:

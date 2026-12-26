@@ -92,6 +92,7 @@ SOURCES = \
     Diff/Differ.cpp \
     Diff/Merger.cpp \
     Diff/Myers.cpp \
+    Diff/PatchFile.cpp \
     Diff/UnifiedDiff.cpp \
     DirCompare/DirCompare.cpp \
     Filters/Filters.cpp \
@@ -103,7 +104,10 @@ SOURCES = \
     VC/VC_Darcs.cpp \
     VC/VC_Git.cpp \
     VC/VC_Mercurial.cpp \
-    VC/VC_SVN.cpp
+    VC/VC_SVN.cpp \
+    VFS/PatchFolder.cpp \
+    VFS/VFS.cpp \
+    VFS/VirtualFolder.cpp
 
 #### Operating system layer ####
 SOURCES += \

@@ -45,6 +45,7 @@
 #define IDD_PATCH                           112
 #define IDD_COMMIT                          113
 #define IDD_NEWVERSION                      114
+#define IDD_NEWDIFF_PATCH                   115
 
 /* Input dialog */
 #define IDC_INPUT_LABEL                     1000
@@ -72,6 +73,10 @@
 #define IDC_NEWDIFF_FOLDER_3WAY             1118
 #define IDC_NEWDIFF_VC_FOLDER               1119
 #define IDC_NEWDIFF_VC_BROWSE               1120
+#define IDC_NEWDIFF_PATCH_FOLDER            1121
+#define IDC_NEWDIFF_PATCH_FOLDER_BROWSE     1122
+#define IDC_NEWDIFF_PATCH_FILE              1123
+#define IDC_NEWDIFF_PATCH_FILE_BROWSE       1124
 
 /* Preferences dialog */
 #define IDC_PREFS_TABS                      1200

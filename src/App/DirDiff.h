@@ -30,6 +30,7 @@
 #include "DirCompare/DirCompare.h"
 #include "UI/UIDirDiffView.h"
 #include "UI/UISystem.h"
+#include "VFS/VFS.h"
 #include <map>
 #include <string>
 #include <vector>
@@ -47,6 +48,8 @@ class DirDiff : public Doc
         DirDiff(MainWindow *Owner,int Panes);
         ~DirDiff();
         bool Init(void);
+        void SetPatch(const t_VFSHold &Folder,
+                const std::vector<std::string> &Problems);
         void SetFolders(const std::vector<std::string> &Paths);
         bool HandleEvent(const struct UIDDVEvent *Event);
         void ScanStep(void);
@@ -66,6 +69,7 @@ class DirDiff : public Doc
         t_UIDirDiffView *View;
         int NumPanes;
         std::string Folders[DIRCMP_MAX_PANES];
+        t_VFSHold Holds[DIRCMP_MAX_PANES];  // For the virtual folders
         DirNode *Root;
         DirScanner *Scanner;
         t_UITimer *ScanTimer;
@@ -102,6 +106,7 @@ class DirDiff : public Doc
         void MoveToChange(int Direction);
         void FindName(void);
         void BrowseForFolder(int Pane);
+        bool AskLoseChanges(int Pane);
         DirNode *FindNode(DirNode *Node,const std::string &Path);
 };
 
