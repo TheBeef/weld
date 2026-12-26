@@ -74,7 +74,7 @@ static const e_CmdType m_GlobalCmds[]=
 static const char m_AboutText[]=
     "<h3>" APP_NAME " " WELD_VERSION_STR "</h3>"
     "<p>A visual diff and merge tool.</p>"
-    "<p>A C++ / Qt port of Meld "
+    "<p>A C++ port of Meld "
     "(<a href=\"https://meld.app\">meld.app</a>).</p>"
     "<p>Copyright 2026 by Paul Hutchinson<br>"
     "Meld is Copyright &copy; 2002-2026 Stephen Kennedy, "
