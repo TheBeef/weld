@@ -40,6 +40,18 @@ static struct ReleaseNote m_Notes_Rel0_1_0_0[]=
 //            "on Right, so you can show or hide the new files in each folder "
 //            "of a folder comparison.  The New option still turns all of them "
 //            "on or off."},
+//    {   NOTETYPE_NEW_FEATURE,"New patch mode added",
+//            "The New Comparison dialog has a new Patch tab.  Pick a folder "
+//            "and a .patch file and Weld opens a folder comparison with your "
+//            "files on the left and what they would look like with the patch "
+//            "applied on the right.  The right side is only in memory, so "
+//            "nothing on the disk is changed.  You can compare, edit, rename, "
+//            "and delete files on the right like in any other folder "
+//            "comparison, then use copy to left to keep the changes you want.  "
+//            "Any part of the patch that can't be applied is listed at the "
+//            "top, and Weld will ask before closing if you have changes that "
+//            "are only in memory.  Only unified patches are supported, and "
+//            "changes to binary files, links, and submodules are skipped."},
 };
 
 #define RELEASE_NOTE(x,y,z,a) x,y,z,a,sizeof(a)/sizeof(struct ReleaseNote)
